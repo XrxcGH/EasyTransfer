@@ -37,7 +37,7 @@ export function fakeApi() {
     accounts: {
       services: vi.fn(async () => [{ id: 'drive', name: 'Google Drive', registered: true }, { id: 'dropbox', name: 'Dropbox', registered: false }]),
       list: vi.fn(async () => [{ id: 'a1', service: 'drive', label: 'Team files', status: 'ok' }]),
-      connect: vi.fn(), cancelConnect: vi.fn(async () => {}), reconnect: vi.fn(async () => ({ id: 'a1', service: 'drive', label: 'Team files', status: 'ok' })), remove: vi.fn(async () => {})
+      connect: vi.fn(), cancelConnect: vi.fn(async () => {}), reconnect: vi.fn(async () => ({ id: 'a1', service: 'drive', label: 'Team files', status: 'ok' })), paused: vi.fn(async () => 0), remove: vi.fn(async () => {})
     },
     browse: { roots: vi.fn(async () => []), list: vi.fn(async () => []), size: vi.fn(async () => null) },
     plan: { chooseFolder: vi.fn(async () => 'D:/Backups'), create: vi.fn(async () => planResult()), cancel: vi.fn(async () => {}), onFound: vi.fn(never) },

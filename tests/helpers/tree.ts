@@ -6,6 +6,7 @@ export function treeProvider(tree: Record<string, SourceEntry[] | Error>): Provi
   return {
     service: 'drive', displayName: 'Google Drive', registered: true, hashType: 'md5',
     connectParams: () => ({ type: 'test', parameters: {} }),
+    whoIs: () => Promise.resolve('someone'),
     roots: () => Promise.resolve([]),
     list(_client, folder) {
       const found = tree[folder.key]

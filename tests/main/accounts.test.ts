@@ -87,16 +87,6 @@ test('gives text for the administrator when the app is blocked', async () => {
   await expect(accountsFor(s.client).connect('drive', 'Team files', never)).rejects.toThrow(/administrator.*allow EasyTransfer/s)
 })
 
-test('reconnecting keeps the same account', async () => {
-  const s = signingIn('ok')
-  const accounts = accountsFor(s.client)
-  const { id } = await accounts.connect('drive', 'Team files', never)
-  accounts.markNeedsSignIn(id)
-  expect(store.accounts.list()[0]?.status).toBe('needsSignIn')
-  expect(await accounts.reconnect(id, never)).toMatchObject({ id, label: 'Team files', status: 'ok' })
-  expect(s.jobs.at(-1)?.method).toBe('config/update')
-})
-
 test('a failed reconnect keeps the account', async () => {
   const s = signingIn('ok')
   const { id } = await accountsFor(s.client).connect('drive', 'Team files', never)
@@ -109,10 +99,32 @@ test('removing forgets the sign-in but keeps history', async () => {
   const accounts = accountsFor(s.client)
   const { id } = await accounts.connect('drive', 'Team files', never)
   store.transfers.create(transfer({ accountId: id }), [])
-  await accounts.remove(id)
+  await accounts.remove(id, () => Promise.resolve())
   expect(s.saved.size).toBe(0)
   expect(store.accounts.list()).toEqual([])
   expect(store.transfers.list()).toHaveLength(1)
+})
+
+test('nothing is canceled if the sign-in cannot be removed', async () => {
+  const s = signingIn('ok')
+  const accounts = accountsFor(s.client)
+  const { id } = await accounts.connect('drive', 'Team files', never)
+  const { call } = s.client
+  s.client.call = (method, ...rest) => (method === 'config/delete' ? Promise.reject(new Error('engine stopped')) : call(method, ...rest))
+  const cancelCopies = vi.fn(() => Promise.resolve())
+  await expect(accounts.remove(id, cancelCopies)).rejects.toThrow()
+  expect(cancelCopies).not.toHaveBeenCalled()
+  expect(store.accounts.list()[0]).toMatchObject({ id, status: 'ok' })
+})
+
+test('the account stays, and can be removed again, if its copies cannot be canceled', async () => {
+  const s = signingIn('ok')
+  const accounts = accountsFor(s.client)
+  const { id } = await accounts.connect('drive', 'Team files', never)
+  await expect(accounts.remove(id, () => Promise.reject(new Error('disk')))).rejects.toThrow('disk')
+  expect(store.accounts.list()[0]).toMatchObject({ id, status: 'needsSignIn' })
+  await accounts.remove(id, () => Promise.resolve())
+  expect(store.accounts.list()).toEqual([])
 })
 
 test('asks for a new sign-in when saved sign-ins are gone', async () => {

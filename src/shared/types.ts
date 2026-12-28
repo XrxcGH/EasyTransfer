@@ -33,6 +33,8 @@ export interface Account {
   service: ServiceId
   label: string
   status: 'ok' | 'needsSignIn'
+  /** The service's own ID for the person. Missing if the service hasn't said yet. */
+  owner?: string
 }
 
 export interface GoogleFormats {

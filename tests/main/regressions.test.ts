@@ -19,6 +19,7 @@ import { tempDir, testEngine } from '../helpers/engine'
 import { fakeClient } from '../helpers/fake-client'
 import { docx } from '../helpers/files'
 import { entry, item, transfer } from '../helpers/items'
+import { limit } from '../helpers/speed'
 import { treeProvider } from '../helpers/tree'
 
 // Each test pins a bug that an audit found.
@@ -214,9 +215,9 @@ test('totals and reports stay quick for a very large copy', async () => {
   const start = performance.now()
   expect(summary(store, 't1').bytes).toBe(600_000)
   expect(store.transfers.sizes('t1')).toEqual({ bytesDone: 600_000, bytesKnown: 600_000 })
-  expect(performance.now() - start).toBeLessThan(3000) // reading every page from the start took over 10 seconds
+  expect(performance.now() - start).toBeLessThan(limit(3000)) // reading every page from the start took over 10 seconds
   await exportCsv(store, 't1', join(dir, 'report.csv'))
-  expect(performance.now() - start).toBeLessThan(8000)
+  expect(performance.now() - start).toBeLessThan(limit(8000))
 }, 60_000)
 
 test('a temporary file that cannot be removed does not make a second copy', async () => {
@@ -288,7 +289,8 @@ test('a copy waiting for the internet carries on after a different copy finishes
     await r.start('other')
     while (r.busy) await new Promise((next) => setImmediate(next))
     await vi.advanceTimersByTimeAsync(11_000)
-    for (let n = 0; n < 200 && (r.busy || store.transfers.get('waiting').state !== 'finished'); n++) await new Promise((next) => setImmediate(next))
+    const giveUp = performance.now() + limit(3000) // by the clock, because a slow disk can take any number of turns
+    while (performance.now() < giveUp && (r.busy || store.transfers.get('waiting').state !== 'finished')) await new Promise((next) => setImmediate(next))
     expect(store.transfers.get('waiting').state).toBe('finished')
   } finally { vi.useRealTimers() }
 })

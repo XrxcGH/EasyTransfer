@@ -21,6 +21,7 @@ export function createTestProvider(root: string): Provider {
   return {
     service: 'drive', displayName: 'Google Drive', registered: true, hashType: 'md5',
     connectParams: () => ({ type: 'alias', parameters: { remote: root } }),
+    whoIs: () => Promise.resolve('test'),
     roots: () => Promise.resolve([folder('My Drive', 'my-drive', fs)]),
     list,
     outputs: (entry): Format[] => (entry.kind === 'file' ? ['original'] : entry.kind === 'googleDoc' ? ['docx'] : []),

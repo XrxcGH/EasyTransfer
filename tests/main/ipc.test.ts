@@ -148,7 +148,41 @@ test('opens only web pages of the services', async () => {
 
 test('an account in use cannot be removed', async () => {
   store.transfers.create(transfer({ id: 't', state: 'running' }), [])
-  expect(await api().call('accounts.remove', ['a1'])).toMatchObject({ ok: false, message: 'This account is being used by a copy. Pause or cancel it first.' })
+  expect(await api().call('accounts.remove', ['a1', true])).toMatchObject({ ok: false, message: 'This account is being used by a copy. Pause or cancel it first.' })
+})
+
+test('removing an account with paused copies needs a yes, which cancels them first', async () => {
+  const steps: string[] = []
+  const runner = { busy: false, latest: null, cancel: vi.fn(async (id: string) => { steps.push(`cancel ${id}`); store.transfers.setState(id, 'canceled', null) }) }
+  const accounts = { connect: vi.fn(), reconnect: vi.fn(), remove: vi.fn(async (id: string, cancelCopies: () => Promise<void>) => { steps.push(`forget ${id}`); await cancelCopies(); steps.push(`remove ${id}`) }), markNeedsSignIn: vi.fn(), refresh: vi.fn() }
+  for (const [id, state, accountId] of [['p1', 'paused', 'a1'], ['p2', 'paused', 'a1'], ['done', 'finished', 'a1'], ['other', 'paused', 'a2']] as const) {
+    store.transfers.create(transfer({ id, state, accountId }), [])
+  }
+  const { call } = api({ runner: runner as unknown as ApiDeps['runner'], accounts })
+  expect(value(await call('accounts.paused', ['a1']))).toBe(2)
+  expect(await call('accounts.remove', ['a1', false])).toMatchObject({ ok: false, message: "2 paused copies need this account. Cancel them first, or keep the account." })
+  expect(steps).toEqual([])
+  expect(await call('accounts.remove', ['a1', true])).toMatchObject({ ok: true })
+  expect(steps[0]).toBe('forget a1') // the step that can fail comes before anything is canceled
+  expect(steps.slice(1, 3).toSorted()).toEqual(['cancel p1', 'cancel p2'])
+  expect(steps.at(-1)).toBe('remove a1')
+})
+
+test('an account stays if one of its copies carries on while it is being removed', async () => {
+  store.transfers.create(transfer({ id: 't', state: 'paused' }), [])
+  const accounts = { connect: vi.fn(), reconnect: vi.fn(), remove: vi.fn(), markNeedsSignIn: vi.fn(), refresh: vi.fn() }
+  const reviveEngine = async (): Promise<void> => { store.transfers.setState('t', 'running', null) }
+  expect(await api({ accounts, reviveEngine }).call('accounts.remove', ['a1', true])).toMatchObject({ ok: false, message: 'This account is being used by a copy. Pause or cancel it first.' })
+  expect(accounts.remove).not.toHaveBeenCalled()
+})
+
+test('a copy that carries on just as its account is removed is canceled too', async () => {
+  store.transfers.create(transfer({ id: 't', state: 'paused' }), [])
+  const runner = { busy: false, latest: null, cancel: vi.fn() }
+  const accounts = { connect: vi.fn(), reconnect: vi.fn(), markNeedsSignIn: vi.fn(), refresh: vi.fn(),
+    remove: vi.fn(async (_id: string, cancelCopies: () => Promise<void>) => { store.transfers.setState('t', 'running', null); await cancelCopies() }) }
+  expect(await api({ accounts, runner: runner as unknown as ApiDeps['runner'] }).call('accounts.remove', ['a1', true])).toMatchObject({ ok: true })
+  expect(runner.cancel).toHaveBeenCalledWith('t')
 })
 
 test('gives the size of a folder, or nothing if it cannot be read', async () => {

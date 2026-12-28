@@ -3,7 +3,7 @@ import { access } from 'node:fs/promises'
 import { z, type ZodType } from 'zod'
 import type { HistoryRow, Method, Mode, PlanResult, Reply, Theme } from '../shared/ipc'
 import { METHODS, PAGE_SIZE } from '../shared/ipc'
-import type { Account, GoogleFormats, Selected, SourceEntry } from '../shared/types'
+import type { Account, GoogleFormats, Selected, SourceEntry, Transfer } from '../shared/types'
 import type { Accounts } from './accounts'
 import type { EngineClient } from './engine/client'
 import type { Platform } from './planner/names'
@@ -71,6 +71,7 @@ export function createApi(deps: ApiDeps): { dispatch(method: string, args: unkno
     if (!provider) throw new UserError("This version of the app can't use that service.")
     return { account, provider }
   }
+  const pausedFor = (id: string): Transfer[] => store.transfers.list().filter((t) => t.accountId === id && t.state === 'paused')
   function checkLocations(id: string, entries: SourceEntry[]): void {
     if (entries.some((e) => !owns(id, e.location.fs))) throw new UserError('That item belongs to a different account.')
   }
@@ -115,11 +116,18 @@ export function createApi(deps: ApiDeps): { dispatch(method: string, args: unkno
     'accounts.connect': on([service, text], (id, label) => signIn((signal) => accounts.connect(id, label, signal))),
     'accounts.cancelConnect': on([], () => { connecting?.abort() }),
     'accounts.reconnect': on([text], (id) => signIn((signal) => accounts.reconnect(id, signal))),
-    'accounts.remove': on([text], (id) => {
+    'accounts.paused': on([text], (id) => pausedFor(id).length),
+    'accounts.remove': on([text, z.boolean()], async (id, cancelPaused) => {
+      await deps.reviveEngine?.()
       if (store.transfers.list().some((t) => t.accountId === id && t.state === 'running')) {
         throw new UserError('This account is being used by a copy. Pause or cancel it first.')
       }
-      return accounts.remove(id)
+      const paused = pausedFor(id)
+      if (paused.length > 0 && !cancelPaused) {
+        throw new UserError(`${paused.length === 1 ? '1 paused copy needs' : `${paused.length} paused copies need`} this account. Cancel ${paused.length === 1 ? 'it' : 'them'} first, or keep the account.`)
+      }
+      // A copy that waited for the internet may carry on at any moment.
+      return accounts.remove(id, async () => { for (const t of store.transfers.list()) if (t.accountId === id && ['paused', 'running'].includes(t.state)) await runner.cancel(t.id) })
     }),
     'browse.roots': on([text], (id) => using(id, () => accountOf(id).provider.roots(client(), id))),
     'browse.list': on([text, entrySchema], (id, folder) => {
