@@ -49,7 +49,7 @@ export function fakeApi() {
     transfers: {
       start: vi.fn(async () => {}), pause: vi.fn(async () => {}), resume: vi.fn(async () => {}), cancel: vi.fn(async () => {}), retryFailed: vi.fn(async () => {}),
       copyAgain: vi.fn(async () => planResult()), history: vi.fn(async () => [row()]), report: vi.fn(async () => report()), items: vi.fn(async () => []),
-      exportCsv: vi.fn(async () => true), openFolder: vi.fn(async () => {}), current: vi.fn(async () => null as Progress | null),
+      exportCsv: vi.fn(async () => true), openFolder: vi.fn(async () => {}), current: vi.fn(async () => null as Progress | null), sizes: vi.fn(async () => ({ bytesDone: 0, bytesKnown: 0 })),
       onProgress: vi.fn((callback: (p: Progress) => void) => { listeners.add(callback); return () => { listeners.delete(callback) } })
     },
     openLink: vi.fn(async () => {}), setTheme: vi.fn(async () => {})

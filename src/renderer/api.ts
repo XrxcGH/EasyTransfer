@@ -30,7 +30,7 @@ export function createApi(bridge: Bridge): Api {
       start: call('transfers.start'), pause: call('transfers.pause'), resume: call('transfers.resume'), cancel: call('transfers.cancel'),
       retryFailed: call('transfers.retryFailed'), copyAgain: call('transfers.copyAgain'), history: call('transfers.history'),
       report: call('transfers.report'), items: call('transfers.items'), exportCsv: call('transfers.exportCsv'),
-      openFolder: call('transfers.openFolder'), current: call('transfers.current'),
+      openFolder: call('transfers.openFolder'), current: call('transfers.current'), sizes: call('transfers.sizes'),
       onProgress: (callback) => bridge.listen('progress', (p) => { callback(p as Progress) })
     },
     openLink: call('openLink'),
