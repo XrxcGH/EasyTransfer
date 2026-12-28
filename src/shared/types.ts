@@ -64,7 +64,7 @@ export interface PlannedItem {
   details?: string[]
 }
 
-export type PauseReason = 'user' | 'signIn' | 'diskFull' | 'dailyLimit' | 'offline' | 'destinationMissing'
+export type PauseReason = 'user' | 'signIn' | 'diskFull' | 'dailyLimit' | 'offline' | 'destinationMissing' | 'engineStopped'
 export type TransferState = 'planned' | 'running' | 'paused' | 'cancelled' | 'finished'
 
 export interface Transfer {
