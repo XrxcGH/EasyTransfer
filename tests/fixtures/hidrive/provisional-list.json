@@ -1,6 +1,6 @@
 [
   {
-    "Path": "EasyTransfer Test/Old",
+    "Path": "Filefall Test/Old",
     "Name": "Old",
     "Size": -1,
     "MimeType": "inode/directory",
@@ -8,7 +8,7 @@
     "IsDir": true
   },
   {
-    "Path": "EasyTransfer Test/a b.txt",
+    "Path": "Filefall Test/a b.txt",
     "Name": "a b.txt",
     "Size": 4,
     "MimeType": "text/plain",

@@ -1,30 +1,28 @@
-// Draws the temporary app icon and the installer's side picture (Groundwork-Brand guides/product-ui.md, section 7).
+// Draws the icon files and the installer's side picture from the drawings in src/renderer/brand/.
 // Usage: npm run art   (rewrites the files in build/)
 import { app, BrowserWindow } from 'electron'
-import { writeFileSync } from 'node:fs'
+import { readFileSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 
 const build = resolve('build')
-const fonts = pathToFileURL(resolve('src/renderer/brand/fonts')).href
+const brand = resolve('src/renderer/brand')
+const font = pathToFileURL(join(brand, 'fonts/hanken-grotesk-latin-wght-normal.woff2')).href
+/** Each small size has its own drawing. Larger ones come from the 32 px drawing. */
+const DRAWN = [16, 24, 32, 48]
 
-/** An open square and its solid copy, in a 100-unit box. The same drawing as AppMark in the app. */
-const mark = (color, size) => `<svg viewBox="0 0 100 100" width="${size}" height="${size}">
-  <path d="M62,28 V12 H12 V62 H28" fill="none" stroke="${color}" stroke-width="10"/><rect x="42" y="42" width="46" height="46" fill="#a98cd1"/></svg>`
+const icon = (size) => readFileSync(join(brand, `landing-${DRAWN.includes(size) ? size : 32}.svg`), 'utf8')
+  .replace(/ width="\d+" height="\d+">/, ` width="${size}" height="${size}">`)
 const page = (body) => `<!doctype html><style>
-  @font-face { font-family: Archivo; src: url(${fonts}/archivo-800-latin.woff2); font-weight: 600 900 }
-  @font-face { font-family: Inter; src: url(${fonts}/inter-400-latin.woff2); font-weight: 300 700 }
-  body { margin: 0; overflow: hidden } body > * { position: absolute; left: 0; right: 0; text-align: center; line-height: 1 }</style>${body}`
-const tile = (inset) => {
-  const side = 1024 - 2 * inset
-  return page(`<div style="left:${inset}px;top:${inset}px;width:${side}px;height:${side}px;border-radius:${side * 40 / 236}px;background:#1c2126;display:grid;place-items:center">${mark('#f7f4ef', side * 0.62)}</div>`)
-}
-const sidebar = page(`<div style="inset:0;background:#15101f"></div><div style="top:70px">${mark('#f5f1fb', 56)}</div>
-  <div style="top:142px;font:700 19px/1 Archivo;color:#f5f1fb">EasyTransfer</div><div style="top:283px;font:500 10px/1 Inter;color:#aa9fc2">Groundwork Robotics</div>`)
+  @font-face { font-family: 'Hanken Grotesk'; src: url(${font}); font-weight: 100 900 }
+  body { margin: 0; overflow: hidden; font-family: 'Hanken Grotesk' } body > * { position: absolute; left: 0; right: 0; text-align: center; line-height: 1 } svg { display: block; margin: auto }</style>${body}`
+const tile = (size, inset = 0) => page(`<div style="top:${inset}px;left:${inset}px;right:auto">${icon(size - 2 * inset)}</div>`)
+const sidebar = page(`<style>div { width: 164px }</style><div style="top:0;height:314px;background:#eef3f2"></div><div style="top:76px">${icon(48)}</div>
+  <div style="top:140px;font-weight:800;font-size:22px;color:#14302f">Filefall</div><div style="top:282px;font-weight:500;font-size:12px;color:#45605e">Made by Eric Dean</div>`)
 
 async function draw(html, width, height) {
-  const window = new BrowserWindow({ width, height, useContentSize: true, show: false, frame: false, transparent: true, webPreferences: { offscreen: true } })
-  const file = join(app.getPath('temp'), `easytransfer-art-${process.pid}.html`)
+  const window = new BrowserWindow({ width: Math.max(width, 200), height: Math.max(height, 200), useContentSize: true, show: false, frame: false, transparent: true, webPreferences: { offscreen: true } })
+  const file = join(app.getPath('temp'), `filefall-art-${process.pid}.html`)
   writeFileSync(file, html)
   await window.loadFile(file)
   await window.webContents.executeJavaScript('document.fonts.ready.then(() => new Promise((r) => setTimeout(r, 300)))')
@@ -33,6 +31,22 @@ async function draw(html, width, height) {
   const size = image.getSize()
   if (size.width !== width || size.height !== height) throw new Error(`Drew ${size.width} x ${size.height}, not ${width} x ${height}`)
   return image
+}
+
+/** A Windows icon: a list of sizes, then one PNG for each. */
+function ico(images) {
+  const pngs = images.map((image) => image.toPNG())
+  const head = Buffer.alloc(6 + 16 * images.length)
+  head.writeUInt16LE(1, 2); head.writeUInt16LE(images.length, 4)
+  let at = head.length
+  images.forEach((image, n) => {
+    const { width, height } = image.getSize()
+    const row = 6 + 16 * n
+    head[row] = width % 256; head[row + 1] = height % 256 // 256 is written as 0
+    head.writeUInt16LE(1, row + 4); head.writeUInt16LE(32, row + 6); head.writeUInt32LE(pngs[n].length, row + 8); head.writeUInt32LE(at, row + 12)
+    at += pngs[n].length
+  })
+  return Buffer.concat([head, ...pngs])
 }
 
 /** A 24-bit bitmap, the only kind the Windows installer reads. */
@@ -51,8 +65,11 @@ function bmp(image) {
 app.commandLine.appendSwitch('force-device-scale-factor', '1')
 app.on('window-all-closed', () => {})
 app.whenReady().then(async () => {
-  writeFileSync(join(build, 'icon.png'), (await draw(tile(40), 1024, 1024)).toPNG())
-  writeFileSync(join(build, 'icon-mac.png'), (await draw(tile(100), 1024, 1024)).toPNG())
+  writeFileSync(join(build, 'icon.png'), (await draw(tile(1024), 1024, 1024)).toPNG())
+  writeFileSync(join(build, 'icon-mac.png'), (await draw(tile(1024, 100), 1024, 1024)).toPNG())
+  const sizes = []
+  for (const size of [...DRAWN, 256]) sizes.push(await draw(tile(size), size, size))
+  writeFileSync(join(build, 'icon.ico'), ico(sizes))
   writeFileSync(join(build, 'installerSidebar.bmp'), bmp(await draw(sidebar, 164, 314)))
   app.exit()
 }).catch((e) => { console.error(e); app.exit(1) })

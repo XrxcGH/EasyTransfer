@@ -4,9 +4,9 @@ import { loadEnv } from 'vite'
 
 // App registrations are read from .env.local at build time and never committed.
 export default defineConfig(({ mode }) => {
-  const env = loadEnv(mode, process.cwd(), 'EASYTRANSFER_')
+  const env = loadEnv(mode, process.cwd(), 'FILEFALL_')
   const names = ['GOOGLE_CLIENT_ID', 'GOOGLE_CLIENT_SECRET', 'DROPBOX_APP_KEY', 'DROPBOX_APP_SECRET']
-  const define = Object.fromEntries(names.map((n) => [`__${n}__`, JSON.stringify(env[`EASYTRANSFER_${n}`] ?? '')]))
+  const define = Object.fromEntries(names.map((n) => [`__${n}__`, JSON.stringify(env[`FILEFALL_${n}`] ?? '')]))
   return {
     main: { define },
     // A sandboxed window needs its preload script as a single CommonJS file.

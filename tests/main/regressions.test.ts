@@ -121,8 +121,8 @@ test('a converted file placed just before a crash is not copied twice', async ()
 test.each(['cancel', 'resume'] as const)('%s removes temporary files that a crash left behind', async (action) => {
   const [store, dest] = [newStore(), tempDir()]
   mkdirSync(join(dest, 'Sub'))
-  const left = ['.easytransfer-t1-i0-original.part', '.easytransfer-t1-i0-original.part.1a2b.partial'].map((n) => join(dest, 'Sub', n))
-  const others = [join(dest, 'Sub', '.easytransfer-t2-i0-original.part'), join(dest, 'Sub', 'mine.txt')]
+  const left = ['.filefall-t1-i0-original.part', '.filefall-t1-i0-original.part.1a2b.partial'].map((n) => join(dest, 'Sub', n))
+  const others = [join(dest, 'Sub', '.filefall-t2-i0-original.part'), join(dest, 'Sub', 'mine.txt')]
   for (const file of [...left, ...others]) writeFileSync(file, 'half')
   store.transfers.create(transfer({ destRoot: dest, state: 'paused' }), [item('i0', { outputs: [{ format: 'original', relPath: 'Sub/i0.txt', state: 'pending', check: null, error: null }] })])
   const r = runnerFor(store, { copyItem: async (c, i) => { const done: PlannedItem = { ...i, state: 'copied' }; c.commit(done, null); return done } })

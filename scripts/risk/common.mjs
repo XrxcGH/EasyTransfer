@@ -114,9 +114,9 @@ export async function main(run) {
   console.log(failed ? `\n${failed} check(s) failed` : '\nAll checks passed')
   process.exitCode = failed ? 1 : 0
 }
-export const google = (scope) => ({ client_id: env('EASYTRANSFER_GOOGLE_CLIENT_ID'), client_secret: env('EASYTRANSFER_GOOGLE_CLIENT_SECRET'), scope })
+export const google = (scope) => ({ client_id: env('FILEFALL_GOOGLE_CLIENT_ID'), client_secret: env('FILEFALL_GOOGLE_CLIENT_SECRET'), scope })
 export async function testFolder(e, fs) {
-  const f = (await e.list(fs)).find((x) => x.IsDir && x.Name === 'EasyTransfer Test')
-  assert(f, 'No folder named "EasyTransfer Test" at the top level. See the guide.')
+  const f = (await e.list(fs)).find((x) => x.IsDir && x.Name === 'Filefall Test')
+  assert(f, 'No folder named "Filefall Test" at the top level. See the guide.')
   return f
 }

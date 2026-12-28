@@ -3,7 +3,7 @@ import { version } from '../../../package.json'
 import { APP_NAME } from '../../shared/app-info'
 import type { Api, Mode } from '../../shared/ipc'
 import type { Account } from '../../shared/types'
-import { AppMark, Endorsement } from '../components/Marks'
+import { AppMark, MakerMark } from '../components/Marks'
 import { ProblemNote } from '../components/ProblemNote'
 import { applyMode, savedMode } from '../theme'
 import { useTask } from '../use-task'
@@ -42,7 +42,7 @@ export function Settings({ api, changes, onAccounts }: { api: Api; changes: numb
         <h2 className="card-head">About {APP_NAME}</h2>
         <div className="card-body">
           <div className="about">
-            <span className="about-tile"><AppMark /></span>
+            <AppMark large />
             <div>
               <p className="about-name">{APP_NAME}</p>
               <p>Copies files and folders from your online drives to your computer.</p>
@@ -52,9 +52,9 @@ export function Settings({ api, changes, onAccounts }: { api: Api; changes: numb
           <p>{APP_NAME} is open source under the Apache License 2.0. It uses rclone (MIT License) to copy files, and Electron, React, yauzl, and Zod (MIT License).</p>
           <p>The Hanken Grotesk typeface is under the SIL Open Font License 1.1. The full notices are in the app's licenses folder.</p>
           <p className="note">Google Drive, Dropbox, IONOS, and HiDrive are trademarks of their owners, who don't sponsor or endorse this app.</p>
+          <MakerMark />
         </div>
       </section>
-      <Endorsement api={api} />
     </>
   )
 }

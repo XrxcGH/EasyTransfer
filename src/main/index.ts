@@ -2,7 +2,7 @@ import { app, BrowserWindow, dialog, ipcMain, Menu, net, powerSaveBlocker, safeS
 import { randomUUID } from 'node:crypto'
 import { join, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
-import { APP_NAME } from '../shared/app-info'
+import { APP_NAME, MAKER } from '../shared/app-info'
 import { CHANNEL, type Reply } from '../shared/ipc'
 import { createAccounts } from './accounts'
 import { createEngineHost, type EngineHost } from './engine/host'
@@ -19,11 +19,11 @@ import { rawText } from './user-error'
 const PAGE = process.env.ELECTRON_RENDERER_URL && !app.isPackaged
   ? process.env.ELECTRON_RENDERER_URL : pathToFileURL(join(import.meta.dirname, '../renderer/index.html')).href
 /** Whole-app tests copy from one folder to another instead of using real accounts. Installed apps ignore this. */
-const testing = !app.isPackaged && process.env.EASYTRANSFER_TEST_SOURCE
-  ? { source: resolve(process.env.EASYTRANSFER_TEST_SOURCE), dest: resolve(process.env.EASYTRANSFER_TEST_DEST ?? '.') } : null
+const testing = !app.isPackaged && process.env.FILEFALL_TEST_SOURCE
+  ? { source: resolve(process.env.FILEFALL_TEST_SOURCE), dest: resolve(process.env.FILEFALL_TEST_DEST ?? '.') } : null
 
 /** Automated tests keep the window off the screen, so they never interrupt the person at the computer. */
-const inBackground = process.env.EASYTRANSFER_BACKGROUND === '1'
+const inBackground = process.env.FILEFALL_BACKGROUND === '1'
 if (inBackground) app.commandLine.appendSwitch('disable-features', 'CalculateNativeWinOcclusion')
 
 /** The same colors as --titlebar-bg and --titlebar-text in brand/tokens.css. */
@@ -71,7 +71,7 @@ function testProviders(source: string): Providers {
 }
 
 async function start(): Promise<void> {
-  console.log(`${APP_NAME} ${app.getVersion()}, a Groundwork Robotics project`)
+  console.log(`${APP_NAME} ${app.getVersion()}, made by ${MAKER}`)
   if (process.platform !== 'darwin') Menu.setApplicationMenu(null)
   session.defaultSession.setPermissionRequestHandler((_contents, _permission, answer) => { answer(false) })
   if (!safeStorage.isEncryptionAvailable()) {
