@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
 import type { Api } from '../../shared/ipc'
+import type { SourceEntry } from '../../shared/types'
 import { bytes } from '../format'
 import { Tree } from '../tree'
 import { useTask } from '../use-task'
@@ -13,6 +14,7 @@ interface Props { api: Api; accountId: string; tree: Tree | null; onChange(chang
 export function FileTree({ api, accountId, tree, onChange }: Props) {
   const [open, setOpen] = useState<ReadonlySet<string>>(new Set())
   const [loading, setLoading] = useState<ReadonlySet<string>>(new Set())
+  const [refreshing, setRefreshing] = useState(false)
   const [focused, setFocused] = useState<string | null>(null)
   const { problem, run } = useTask()
   const { sizes, measure } = useFolderSizes(api, accountId)
@@ -36,7 +38,7 @@ export function FileTree({ api, accountId, tree, onChange }: Props) {
     list.current?.querySelector<HTMLElement>(`[data-id="${CSS.escape(id)}"]`)?.focus()
   }
   const expand = (id: string): void => {
-    if (!tree || loading.has(id)) return
+    if (!tree || refreshing || loading.has(id)) return
     const show = (): void => { setOpen((s) => new Set(s).add(id)) }
     if (tree.childrenOf(id)) { show(); return }
     setLoading((s) => new Set(s).add(id))
@@ -51,6 +53,23 @@ export function FileTree({ api, accountId, tree, onChange }: Props) {
       }
     })
   }
+  /** Reads the account's top level and every open folder again. */
+  const refresh = () => run(async () => {
+    setRefreshing(true)
+    try {
+      const lists = new Map<string, SourceEntry[]>()
+      const add = async (parent: string, entries: SourceEntry[]): Promise<void> => {
+        lists.set(parent, entries)
+        await Promise.all(entries.map(async (entry) => {
+          const id = parent ? `${parent}\n${entry.key}` : entry.key
+          if (entry.kind === 'folder' && open.has(id)) await add(id, await api.browse.list(accountId, entry))
+          else if (entry.kind === 'folder' && parent && !sizes.has(id)) measure(id, entry)
+        }))
+      }
+      await add('', await api.browse.roots(accountId))
+      onChange((t) => t && t.refreshed(lists))
+    } finally { setRefreshing(false) }
+  })
   const collapse = (id: string): void => { setOpen((s) => { const next = new Set(s); next.delete(id); return next }) }
 
   const onKeyDown = (e: KeyboardEvent, id: string): void => {
@@ -76,6 +95,7 @@ export function FileTree({ api, accountId, tree, onChange }: Props) {
   return (
     <>
       <ProblemNote problem={problem} />
+      <button className="link refresh" disabled={refreshing || loading.size > 0} onClick={() => void refresh()}>{refreshing ? 'Refreshing…' : 'Refresh'}</button>
       <div className="tree" role="tree" aria-label="Files and folders" aria-multiselectable="true" ref={list}>
         {rows.map(({ id, level }) => {
           const entry = tree.entry(id)
@@ -88,7 +108,7 @@ export function FileTree({ api, accountId, tree, onChange }: Props) {
               aria-expanded={isFolder ? isOpen : undefined} tabIndex={id === current ? 0 : -1} style={{ paddingLeft: (level - 1) * 22 + 8 }}
               onFocus={(e) => { if (e.target === e.currentTarget) setFocused(id) }} onKeyDown={(e) => { onKeyDown(e, id) }}>
               {isFolder
-                ? <button className="twist" tabIndex={-1} aria-label={`${isOpen ? 'Close' : 'Open'} ${entry.name}`} disabled={loading.has(id)}
+                ? <button className="twist" tabIndex={-1} aria-label={`${isOpen ? 'Close' : 'Open'} ${entry.name}`} disabled={refreshing || loading.has(id)}
                     onClick={() => { if (isOpen) collapse(id); else expand(id) }}><i className={isOpen ? 'arrow arrow-open' : 'arrow'} /></button>
                 : <span className="twist" />}
               <input type="checkbox" tabIndex={-1} aria-label={`Choose ${entry.name}`} checked={tick === 'on'}

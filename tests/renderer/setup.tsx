@@ -2,6 +2,7 @@ import { cleanup, configure, render } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import type { ReactElement } from 'react'
 import { afterEach, vi } from 'vitest'
+import type { CopyAgain } from '../../src/renderer/components/Waiting'
 import type { Api, HistoryRow, PlanResult } from '../../src/shared/ipc'
 import type { ItemState, PlanSummary, Progress, ReportSummary } from '../../src/shared/types'
 
@@ -22,6 +23,7 @@ export const progress = (over: Partial<Progress> = {}): Progress => ({
 export const report = (over: Partial<ReportSummary> = {}): ReportSummary => ({
   counts: counts({ copied: 4 }), converted: 0, renamed: 0, bytes: 5e6, checks: { verified: 4, sizeMatched: 0, exported: 0 }, ...over
 })
+export const again = (over: Partial<CopyAgain> = {}): CopyAgain => ({ id: null, busy: false, found: 0, problem: null, start: () => {}, clear: () => {}, ...over })
 export const row = (over: Partial<HistoryRow> = {}): HistoryRow => ({
   id: 't1', accountId: 'a1', accountLabel: 'Team files', destRoot: 'D:/Backups/Team files 2026', createdAt: '2026-12-27T10:00:00.000Z', state: 'finished', pauseReason: null,
   counts: counts({ copied: 4 }), ...over

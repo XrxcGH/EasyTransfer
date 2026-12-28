@@ -73,14 +73,14 @@ test('one brief network error does not throw away a whole scan', async () => {
     return []
   } }
   let found = 0
-  for await (const _ of scan(provider, fakeClient(() => ({})), [{ entry: entry({ name: 'root', kind: 'folder' }), parents: [] }], new AbortController().signal, () => {}, 'a1')) found++
+  for await (const _ of scan(provider, () => fakeClient(() => ({})), [{ entry: entry({ name: 'root', kind: 'folder' }), parents: [] }], new AbortController().signal, () => {}, 'a1')) found++
   expect(found).toBe(51)
 })
 
 test('a scan that is waiting to try again can be canceled', async () => {
   const cancel = new AbortController()
   const provider = { ...treeProvider({}), list: () => Promise.reject(new EngineError(500, 'connection reset')) }
-  const scanning = (async () => { for await (const _ of scan(provider, fakeClient(() => ({})), [{ entry: entry({ name: 'root', kind: 'folder' }), parents: [] }], cancel.signal, () => {}, 'a1')); })()
+  const scanning = (async () => { for await (const _ of scan(provider, () => fakeClient(() => ({})), [{ entry: entry({ name: 'root', kind: 'folder' }), parents: [] }], cancel.signal, () => {}, 'a1')); })()
   setTimeout(() => { cancel.abort() }, 50)
   const start = Date.now()
   await expect(scanning).rejects.toThrow()
@@ -240,4 +240,55 @@ test('browsing starts the copying engine again if it stopped', async () => {
   const provider = { ...treeProvider({}), roots: async () => { if (!alive) throw new EngineError(0, 'engine not reachable'); return [] } }
   const api = apiFor(newStore(), { providers: { drive: provider, dropbox: provider }, reviveEngine: async () => { alive = true } })
   expect(await api.dispatch('browse.roots', ['a1'])).toEqual({ ok: true, value: [] })
+})
+
+test.each(['cancel', 'pause'] as const)('%s during the cleanup before a resume is honored', async (action) => {
+  const store = newStore()
+  const output = (n: number) => ({ format: 'original' as const, relPath: `d${n}/x`, state: 'pending' as const, check: null, error: null })
+  store.transfers.create(transfer({ destRoot: tempDir(), state: 'paused' }), Array.from({ length: 1500 }, (_, n) => item(`i${n}`, { outputs: [output(n)] })))
+  const r = runnerFor(store, { copyItem: async (c, i) => { await sleep(20); const d: PlannedItem = { ...i, state: 'copied' }; c.commit(d, null); return d } })
+  const starting = r.start('t1')
+  await (action === 'cancel' ? r.cancel('t1') : r.pause())
+  await starting; await sleep(50)
+  expect(r.busy).toBe(false)
+  expect(store.transfers.get('t1').state).toBe(action === 'cancel' ? 'canceled' : 'paused')
+  expect(store.transfers.counts('t1').copied).toBe(0)
+})
+
+test('a retry that cannot start keeps the failures and their reasons', async () => {
+  const store = newStore()
+  store.accounts.remove('a1')
+  store.transfers.create(transfer({ destRoot: tempDir(), state: 'finished' }), [item('i0', { state: 'failed', outputs: [{ format: 'original', relPath: 'a', state: 'failed', check: null, error: 'reason' }] })])
+  await expect(runnerFor(store).retryFailed('t1')).rejects.toThrow('no longer connected')
+  expect(store.transfers.items('t1', { offset: 0, limit: 1 })[0]).toMatchObject({ state: 'failed', outputs: [{ error: 'reason' }] })
+})
+
+test('a scan carries on after the engine stops', async () => {
+  let revived = 0
+  const provider = { ...treeProvider({}), list: async () => { if (revived === 0) throw new EngineError(0, 'engine not reachable'); return [entry()] } }
+  const found: string[] = []
+  const start = Date.now()
+  for await (const f of scan(provider, () => fakeClient(() => ({})), [{ entry: entry({ name: 'root', kind: 'folder' }), parents: [] }], new AbortController().signal, () => {}, 'a1', async () => { revived++ })) found.push(f.entry.name)
+  expect(found).toEqual(['root', 'plan.txt'])
+  expect(Date.now() - start).toBeLessThan(5000)
+})
+
+test('a stopped engine is not described as a busy service', () => {
+  expect(friendlyMessage(new EngineError(0, 'engine not reachable'))).toBe('The app lost touch with the part that reaches your accounts. Try again, or restart the app if it keeps happening.')
+})
+
+test('a copy waiting for the internet carries on after a different copy finishes', async () => {
+  const store = newStore()
+  store.transfers.create(transfer({ id: 'waiting', destRoot: tempDir(), state: 'paused', pauseReason: 'offline' }), [])
+  store.transfers.create(transfer({ id: 'other', destRoot: tempDir() }), [])
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+  try {
+    const r = runnerFor(store)
+    r.resumeWhenOnline()
+    await r.start('other')
+    while (r.busy) await new Promise((next) => setImmediate(next))
+    await vi.advanceTimersByTimeAsync(11_000)
+    for (let n = 0; n < 200 && (r.busy || store.transfers.get('waiting').state !== 'finished'); n++) await new Promise((next) => setImmediate(next))
+    expect(store.transfers.get('waiting').state).toBe('finished')
+  } finally { vi.useRealTimers() }
 })

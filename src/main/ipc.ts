@@ -89,7 +89,7 @@ export function createApi(deps: ApiDeps): { dispatch(method: string, args: unkno
     const mine = planning = new AbortController()
     try {
       const { items, summary: totals } = await using(accountId, () => buildPlan({
-        scanned: scan(provider, client(), selection, mine.signal, deps.onFound, accountId), provider, destRoot, formats, platform: deps.platform,
+        scanned: scan(provider, client, selection, mine.signal, deps.onFound, accountId, deps.reviveEngine), provider, destRoot, formats, platform: deps.platform,
         records: store.records, hashLocal: (path, type) => hashLocal(client(), path, type)
       }))
       mine.signal.throwIfAborted()

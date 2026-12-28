@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
-import type { Api, HistoryRow, PlanResult } from '../../shared/ipc'
+import type { Api, HistoryRow } from '../../shared/ipc'
 import { ProblemNote } from '../components/ProblemNote'
-import { Scanning } from '../components/Waiting'
+import { CopyAgainNotice, type CopyAgain } from '../components/Waiting'
 import { count, day } from '../format'
 import { useTask } from '../use-task'
 
@@ -11,16 +11,16 @@ const STATES = {
   canceled: ['✕', 'Stopped early', ''], finished: ['✓', 'Finished', 'badge-go']
 } as const
 
-export function History({ api, onOpen, onPlanned }: { api: Api; onOpen(id: string): void; onPlanned(plan: PlanResult): void }) {
+export function History({ api, again, onOpen }: { api: Api; again: CopyAgain; onOpen(id: string): void }) {
   const [rows, setRows] = useState<HistoryRow[] | null>(null)
-  const { busy, problem, run } = useTask()
+  const { problem, run } = useTask()
   useEffect(() => { void run(async () => { setRows(await api.transfers.history()) }) }, [])
 
   return (
     <>
       <h1>Past copies</h1>
       <ProblemNote problem={problem} />
-      {busy && rows && <Scanning api={api} />}
+      <CopyAgainNotice api={api} again={again} />
       {rows?.length === 0 && <p>Copies you start appear here, so you can check the report or copy only what changed.</p>}
       <ul className="rows">
         {rows?.map((r) => {
@@ -35,7 +35,7 @@ export function History({ api, onOpen, onPlanned }: { api: Api; onOpen(id: strin
               </div>
               <button onClick={() => { onOpen(r.id) }}>{r.state === 'finished' || r.state === 'canceled' ? 'Report' : 'Open'}</button>
               {(r.state === 'finished' || r.state === 'canceled') &&
-                <button disabled={busy} onClick={() => void run(async () => { onPlanned(await api.transfers.copyAgain(r.id)) })}>Copy again</button>}
+                <button disabled={again.busy} onClick={() => { again.start(r.id) }}>Copy again</button>}
             </li>
           )
         })}

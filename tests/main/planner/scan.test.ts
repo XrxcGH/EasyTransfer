@@ -12,7 +12,7 @@ const paths = (found: Scanned[]): string[] =>
   found.filter((f) => !f.error).map((f) => [...f.parents, f.entry].map((e) => e.name).join('/')).sort()
 async function run(tree: Record<string, SourceEntry[] | Error>, selection: { entry: SourceEntry; parents: SourceEntry[] }[], signal = new AbortController().signal) {
   const found: Scanned[] = []
-  for await (const item of scan(treeProvider(tree), client, selection, signal, () => {}, 'a1')) found.push(item)
+  for await (const item of scan(treeProvider(tree), () => client, selection, signal, () => {}, 'a1')) found.push(item)
   return found
 }
 const top = folder('Top')

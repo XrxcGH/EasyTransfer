@@ -18,5 +18,6 @@ export function useTask() {
     }
     if (here.current) setBusy(false)
   }, [])
-  return { busy, problem, run }
+  const clear = useCallback(() => { setProblem(null) }, [])
+  return { busy, problem, run, clear }
 }

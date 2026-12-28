@@ -7,7 +7,7 @@ import { Review } from '../../src/renderer/screens/Review'
 import { Transfer } from '../../src/renderer/screens/Transfer'
 import type { PauseReason } from '../../src/shared/types'
 import { item } from '../helpers/items'
-import { counts, fakeApi, planResult, progress, report, row, show } from './setup'
+import { again, counts, fakeApi, planResult, progress, report, row, show } from './setup'
 
 const none = () => {}
 
@@ -45,7 +45,7 @@ test('review starts the copy', async () => {
 test('shows progress and can pause', async () => {
   const api = fakeApi()
   api.transfers.history.mockResolvedValue([row({ state: 'running', counts: counts({ pending: 4 }) })])
-  const { user } = show(<Transfer api={api} id="t1" onPlanned={none} />)
+  const { user } = show(<Transfer api={api} id="t1" again={again()} />)
   await screen.findByRole('progressbar')
   act(() => { api.send(progress()) })
   expect(screen.getByRole('progressbar').getAttribute('aria-valuenow')).toBe('25')
@@ -57,7 +57,7 @@ test('shows progress and can pause', async () => {
 test('ignores progress from another transfer', async () => {
   const api = fakeApi()
   api.transfers.history.mockResolvedValue([row({ state: 'running', counts: counts({ pending: 4 }) })])
-  show(<Transfer api={api} id="t1" onPlanned={none} />)
+  show(<Transfer api={api} id="t1" again={again()} />)
   await screen.findByRole('progressbar')
   act(() => { api.send(progress({ transferId: 'other', current: ['Other/x'] })) })
   expect(document.body.textContent).not.toContain('Other/x')
@@ -69,7 +69,7 @@ test.each<[PauseReason, RegExp, string]>([
 ])('explains a pause: %s', async (pauseReason, message, action) => {
   const api = fakeApi()
   api.transfers.history.mockResolvedValue([row({ state: 'paused', pauseReason, counts: counts({ pending: 4 }) })])
-  const { user } = show(<Transfer api={api} id="t1" onPlanned={none} />)
+  const { user } = show(<Transfer api={api} id="t1" again={again()} />)
   expect((await screen.findByRole('status')).textContent).toMatch(message)
   await user.click(screen.getByRole('button', { name: action }))
   await waitFor(() => { expect(api.transfers.resume).toHaveBeenCalledWith('t1') })
@@ -78,7 +78,7 @@ test.each<[PauseReason, RegExp, string]>([
 test('asks before canceling', async () => {
   const api = fakeApi()
   api.transfers.history.mockResolvedValue([row({ state: 'running', counts: counts({ pending: 4 }) })])
-  const { user } = show(<Transfer api={api} id="t1" onPlanned={none} />)
+  const { user } = show(<Transfer api={api} id="t1" again={again()} />)
   await user.click(await screen.findByRole('button', { name: 'Cancel copy' }))
   expect(api.transfers.cancel).not.toHaveBeenCalled()
   await user.click(screen.getByRole('button', { name: 'Stop and keep finished files' }))
@@ -86,7 +86,7 @@ test('asks before canceling', async () => {
 })
 
 test('says Finished only when nothing needs attention', async () => {
-  show(<Transfer api={fakeApi()} id="t1" onPlanned={none} />)
+  show(<Transfer api={fakeApi()} id="t1" again={again()} />)
   expect((await screen.findByRole('heading', { level: 1 })).textContent).toBe('Finished')
 })
 
@@ -97,7 +97,7 @@ test('counts failed and unsupported items as needing a check', async () => {
   api.transfers.report.mockResolvedValue(report({ counts: c }))
   const bad = item('1', { state: 'failed', notes: ["It couldn't be copied."], details: ['raw reason'] })
   api.transfers.items.mockImplementation((async (_id: string, _o: number, state: string) => (state === 'failed' ? [bad] : [])) as never)
-  const { user } = show(<Transfer api={api} id="t1" onPlanned={none} />)
+  const { user } = show(<Transfer api={api} id="t1" again={again()} />)
   expect((await screen.findByRole('heading', { level: 1 })).textContent).toBe('Finished with 3 items to check')
   expect(await screen.findByText("It couldn't be copied.")).toBeTruthy()
   await user.click(screen.getByRole('button', { name: 'Retry failed' }))
@@ -111,7 +111,7 @@ test('counts failed and unsupported items as needing a check', async () => {
 test('moves to the report when the copy finishes', async () => {
   const api = fakeApi()
   api.transfers.history.mockResolvedValue([row({ state: 'running', counts: counts({ pending: 4 }) })])
-  show(<Transfer api={api} id="t1" onPlanned={none} />)
+  show(<Transfer api={api} id="t1" again={again()} />)
   await screen.findByRole('progressbar')
   act(() => { api.send(progress({ state: 'finished', counts: counts({ copied: 4 }) })) })
   await waitFor(() => { expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Finished') })
@@ -119,10 +119,10 @@ test('moves to the report when the copy finishes', async () => {
 
 test('history repeats a copy', async () => {
   const api = fakeApi()
-  const onPlanned = vi.fn()
-  const { user } = show(<History api={api} onOpen={none} onPlanned={onPlanned} />)
+  const start = vi.fn()
+  const { user } = show(<History api={api} again={again({ start })} onOpen={none} />)
   await user.click(await screen.findByRole('button', { name: /Copy again/ }))
-  await waitFor(() => { expect(onPlanned).toHaveBeenCalledWith(planResult()) })
+  expect(start).toHaveBeenCalledWith('t1')
 })
 
 test('opens on a copy that is still running', async () => {

@@ -27,6 +27,13 @@ export class Tree {
     return new Tree(nodes, new Map(this.children).set(parent, ids), this.ticked)
   }
 
+  /** Replaces the listings after a refresh. Ticks stay, except for what is gone. Folders that weren't listed again are read when next opened. */
+  refreshed(lists: ReadonlyMap<string, SourceEntry[]>): Tree {
+    const fresh = [...lists].reduce((tree, [parent, entries]) => tree.withChildren(parent, entries), new Tree(this.nodes, new Map(), this.ticked) as Tree)
+    const gone = [...lists.keys()].flatMap((parent) => (this.children.get(parent) ?? []).filter((id) => !fresh.children.get(parent)!.includes(id)))
+    return new Tree(fresh.nodes, fresh.children, new Set([...this.ticked].filter((t) => !gone.some((id) => t === id || t.startsWith(`${id}\n`)))))
+  }
+
   entry(id: string): SourceEntry { return this.nodes.get(id)!.entry }
   /** Undefined until the folder has been opened. */
   childrenOf(id: string): readonly string[] | undefined { return this.children.get(id) }

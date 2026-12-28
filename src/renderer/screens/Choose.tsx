@@ -20,19 +20,23 @@ export function Choose({ api, shown = true, onPlanned, onAccounts }: Props) {
   const [office, setOffice] = useState(true)
   const [pdf, setPdf] = useState(true)
   const [scanning, setScanning] = useState(false)
+  const [found, setFound] = useState(0)
+  useEffect(() => api.plan.onFound(setFound), [api])
   const { busy, problem, run } = useTask()
   const change = useCallback((update: (tree: Tree | null) => Tree | null) => { setTree(update) }, [])
 
   useEffect(() => {
     // The accounts may have changed on another screen.
     if (!shown || scanning) return
-    void run(async () => {
+    const load = async (): Promise<void> => {
       const all = await api.accounts.list()
       setAccounts(all)
       if (all.some((a) => a.id === chosen.current)) return
       setTree(null)
       setAccountId((all.find((a) => a.status === 'ok') ?? all[0])?.id ?? '')
-    })
+    }
+    // Only the first load may use run, which would clear a problem that nobody has seen yet.
+    if (accounts) void load().catch(() => {}); else void run(load)
   }, [shown])
 
   if (!accounts) return <ProblemNote problem={problem} />
@@ -48,6 +52,7 @@ export function Choose({ api, shown = true, onPlanned, onAccounts }: Props) {
   }
 
   const review = () => run(async () => {
+    setFound(0)
     setScanning(true)
     try {
       onPlanned(await api.plan.create({ accountId, selection: tree!.selection(), folder: folder!, newFolder, formats: { office, pdf } }))
@@ -84,7 +89,7 @@ export function Choose({ api, shown = true, onPlanned, onAccounts }: Props) {
 
         <ProblemNote problem={problem} />
         {scanning
-          ? <Scanning api={api} />
+          ? <Scanning api={api} found={found} />
           : <button className="primary" disabled={busy || !folder || !tree || tree.empty} onClick={() => void review()}>Review copy</button>}
         </div>
       </section>

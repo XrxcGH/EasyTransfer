@@ -43,6 +43,7 @@ export function friendlyMessage(e: unknown, otherwise = "It couldn't be copied."
   if (e instanceof UserError) return e.message
   const verdict = classify(e)
   if (verdict.kind === 'pause') return PAUSED[verdict.reason]
+  if (e instanceof EngineError && e.status === 0) return 'The app lost touch with the part that reaches your accounts. Try again, or restart the app if it keeps happening.'
   if (verdict.kind === 'retry') return verdict.network ? 'There is no internet connection. Try again when it returns.' : 'The service was too busy. Try again later.'
   const text = textOf(e)
   return MESSAGES.find(([pattern]) => pattern.test(text))?.[1] ?? otherwise

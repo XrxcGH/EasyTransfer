@@ -9,8 +9,10 @@ import { Review } from './screens/Review'
 import { Settings } from './screens/Settings'
 import { Transfer } from './screens/Transfer'
 import { applyTheme, savedTheme } from './theme'
+import { useTask } from './use-task'
 import { Kept } from './components/Kept'
 import { AppMark } from './components/Marks'
+import type { CopyAgain } from './components/Waiting'
 import { version } from '../../package.json'
 
 type Screen = { name: 'choose' | 'history' | 'accounts' | 'settings' } | { name: 'review'; plan: PlanResult } | { name: 'transfer'; id: string }
@@ -22,6 +24,10 @@ export function App({ api }: { api: Api }) {
   const [ready, setReady] = useState<PlanResult | null>(null)
   /** Goes up when a copy starts, so the next one begins with nothing chosen. */
   const [round, setRound] = useState(0)
+  const { busy, problem, run, clear } = useTask()
+  const [againId, setAgainId] = useState<string | null>(null)
+  const [found, setFound] = useState(0)
+  useEffect(() => api.plan.onFound(setFound), [api])
   const current = useRef(screen)
   current.current = screen
   const findPaused = useCallback(async () => (await api.transfers.history()).find((r) => r.state === 'paused'), [api])
@@ -53,6 +59,14 @@ export function App({ api }: { api: Api }) {
     if (now?.name === asked.name && (now.name !== 'transfer' || asked.name !== 'transfer' || now.id === asked.id)) review(plan)
     else setReady(plan)
   }
+  const again: CopyAgain = {
+    id: againId, busy, found, problem, clear,
+    start(id) {
+      setAgainId(id)
+      setFound(0)
+      void run(async () => { plannedFrom(screen)(await api.transfers.copyAgain(id)) })
+    }
+  }
   const open = (id: string): void => { setScreen({ name: 'transfer', id }) }
   const unfinished = active && (active.state === 'running' || active.state === 'paused') ? active : null
   const tab = (label: string, selected: boolean, go: () => void) =>
@@ -78,8 +92,8 @@ export function App({ api }: { api: Api }) {
           <Choose key={round} api={api} shown={screen.name === 'choose'} onPlanned={plannedFrom({ name: 'choose' })} onAccounts={() => { setScreen({ name: 'accounts' }) }} />
         </Kept>
         {screen.name === 'review' && <Review key={screen.plan.transferId} api={api} plan={screen.plan} onStart={(id) => { setRound(round + 1); open(id) }} onBack={() => { setScreen({ name: 'choose' }) }} />}
-        {screen.name === 'transfer' && <Transfer key={screen.id} api={api} id={screen.id} onPlanned={plannedFrom(screen)} />}
-        {screen.name === 'history' && <History api={api} onOpen={open} onPlanned={plannedFrom(screen)} />}
+        {screen.name === 'transfer' && <Transfer key={screen.id} api={api} id={screen.id} again={again} />}
+        {screen.name === 'history' && <History api={api} again={again} onOpen={open} />}
         <Kept shown={screen.name === 'accounts'}><Accounts api={api} shown={screen.name === 'accounts'} /></Kept>
         {screen.name === 'settings' && <Settings api={api} />}
       </main>

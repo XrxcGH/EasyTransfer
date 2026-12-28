@@ -1,5 +1,5 @@
 import type { Selected, SourceEntry } from '../../shared/types'
-import type { EngineClient } from '../engine/client'
+import { EngineError, type EngineClient } from '../engine/client'
 import type { Provider } from '../providers'
 import { classify, friendlyMessage } from '../transfer/errors'
 import { wait, WAITS_MS } from '../transfer/waits'
@@ -21,8 +21,8 @@ export const chain = (parents: SourceEntry[], entry?: SourceEntry): string =>
   [...parents, ...(entry ? [entry] : [])].map((e) => e.key).join('\n')
 
 export async function* scan(
-  provider: Provider, client: EngineClient, selection: Selected[], signal: AbortSignal, onProgress: (found: number) => void,
-  accountId: string
+  provider: Provider, client: () => EngineClient, selection: Selected[], signal: AbortSignal, onProgress: (found: number) => void,
+  accountId: string, reviveEngine: () => Promise<void> = () => Promise.resolve()
 ): AsyncIterable<Scanned> {
   const seen = new Set<string>()
   const queue: Selected[] = []
@@ -47,6 +47,7 @@ export async function* scan(
         if (kind === 'item') throw e
         const ms = WAITS_MS[attempt]
         if (kind === 'pause' || ms === undefined) throw new UserError(friendlyMessage(e), rawText(e))
+        if (e instanceof EngineError && e.status === 0) await reviveEngine().catch(() => { throw new UserError(friendlyMessage(e), rawText(e)) })
         await wait(ms, signal)
         signal.throwIfAborted()
       }
@@ -57,7 +58,7 @@ export async function* scan(
     const parents = [...at.parents, at.entry]
     let children: SourceEntry[]
     try {
-      children = await patiently(() => provider.list(client, at.entry, signal))
+      children = await patiently(() => provider.list(client(), at.entry, signal))
     } catch (e) {
       if (signal.aborted || e instanceof UserError) throw e
       return [{ ...at, error: "This folder couldn't be opened." }]
@@ -71,7 +72,7 @@ export async function* scan(
     const folder = picked.parents.at(-1)
     if (picked.entry.kind === 'folder') return picked
     const place = chain(picked.parents)
-    const listing = listed.get(place) ?? patiently(() => (folder ? provider.list(client, folder, signal) : provider.roots(client, accountId)))
+    const listing = listed.get(place) ?? patiently(() => (folder ? provider.list(client(), folder, signal) : provider.roots(client(), accountId)))
     listed.set(place, listing)
     try {
       const entry = (await listing).find((e) => e.key === picked.entry.key)

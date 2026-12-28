@@ -7,8 +7,9 @@ import type { PlannedItem } from '../../shared/types'
 export const foldersOf = (item: PlannedItem): string[] => (item.entry.kind === 'folder' ? [] : item.outputs.map((o) => dirname(o.relPath)))
 
 /** Removes one transfer's unfinished files, which a crash can leave behind. The engine adds its own ending to their names. */
-export async function removeLeftovers(destRoot: string, tag: string, folders: Iterable<string>): Promise<void> {
+export async function removeLeftovers(destRoot: string, tag: string, folders: Iterable<string>, signal?: AbortSignal): Promise<void> {
   for (const folder of folders) {
+    if (signal?.aborted) return
     const names = await readdir(join(destRoot, folder)).catch(() => [])
     for (const name of names) {
       if (name.startsWith(`${PART_PREFIX}${tag}-`)) await rm(join(destRoot, folder, name), { force: true }).catch(() => {})

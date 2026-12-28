@@ -1,17 +1,17 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import type { Api, HistoryRow, PlanResult } from '../../shared/ipc'
+import type { Api, HistoryRow } from '../../shared/ipc'
 import { PAUSED } from '../../shared/messages'
 import type { Progress, ReportSummary } from '../../shared/types'
 import { ItemList } from '../components/ItemList'
 import { ProblemNote } from '../components/ProblemNote'
-import { Scanning, SigningIn } from '../components/Waiting'
+import { CopyAgainNotice, SigningIn, type CopyAgain } from '../components/Waiting'
 import { bytes, count, duration } from '../format'
 import { useTask } from '../use-task'
 
-interface Props { api: Api; id: string; onPlanned(plan: PlanResult): void }
+interface Props { api: Api; id: string; again: CopyAgain }
 
 /** One transfer, from its first file to its report. */
-export function Transfer({ api, id, onPlanned }: Props) {
+export function Transfer({ api, id, again }: Props) {
   const [row, setRow] = useState<HistoryRow | null>(null)
   const [progress, setProgress] = useState<Progress | null>(null)
   const { problem, run } = useTask()
@@ -35,7 +35,7 @@ export function Transfer({ api, id, onPlanned }: Props) {
   const now = progress ? { ...row, state: progress.state, pauseReason: progress.pauseReason, counts: progress.counts } : row
   return now.state === 'running' || now.state === 'paused' || now.state === 'planned'
     ? <Copying api={api} row={now} progress={progress} refresh={refresh} />
-    : <Report key={now.state} api={api} row={now} onPlanned={onPlanned} refresh={refresh} />
+    : <Report key={now.state} api={api} row={now} again={again} refresh={refresh} />
 }
 
 function Copying({ api, row, progress, refresh }: { api: Api; row: HistoryRow; progress: Progress | null; refresh(): Promise<void> }) {
@@ -121,18 +121,13 @@ function Announce({ text }: { text: string }) {
   return <p className="unseen" aria-live="polite">{said}</p>
 }
 
-function Report({ api, row, onPlanned, refresh }: { api: Api; row: HistoryRow; onPlanned(plan: PlanResult): void; refresh(): Promise<void> }) {
+function Report({ api, row, again, refresh }: { api: Api; row: HistoryRow; again: CopyAgain; refresh(): Promise<void> }) {
   const [report, setReport] = useState<ReportSummary | null>(null)
   const [saved, setSaved] = useState(false)
-  const [scanning, setScanning] = useState(false)
   const { busy, problem, run } = useTask()
   useEffect(() => { void run(async () => { setReport(await api.transfers.report(row.id)) }) }, [])
   if (!report) return <ProblemNote problem={problem} />
 
-  const copyAgain = () => run(async () => {
-    setScanning(true)
-    try { onPlanned(await api.transfers.copyAgain(row.id)) } finally { setScanning(false) }
-  })
   const { counts: c, checks } = report
   const toCheck = c.failed + c.unsupported
   const facts = [
@@ -161,9 +156,9 @@ function Report({ api, row, onPlanned, refresh }: { api: Api; row: HistoryRow; o
         <button className="primary" onClick={() => void run(() => api.transfers.openFolder(row.id))}>Open folder</button>
         {c.failed > 0 && <button disabled={busy} onClick={() => void run(async () => { await api.transfers.retryFailed(row.id); await refresh() })}>Retry failed</button>}
         <button disabled={busy} onClick={() => void run(async () => { setSaved(await api.transfers.exportCsv(row.id)) })}>Export CSV</button>
-        <button disabled={busy} onClick={() => void copyAgain()}>Copy again</button>
+        <button disabled={again.busy} onClick={() => { again.start(row.id) }}>Copy again</button>
       </div>
-      {scanning && <Scanning api={api} />}
+      {again.id === row.id && <CopyAgainNotice api={api} again={again} />}
       {saved && <p role="status">Report saved.</p>}
       {c.failed > 0 && <ItemList api={api} id={row.id} state="failed" title="Couldn't be copied" />}
       {c.unsupported > 0 && <ItemList api={api} id={row.id} state="unsupported" title="Can't be saved outside the service" />}

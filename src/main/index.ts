@@ -144,7 +144,7 @@ async function start(): Promise<void> {
         if (response !== 0) return
       }
       quitting = true
-      await runner.pause().catch(() => {})
+      await runner.close().catch(() => {})
       await host.stop().catch(() => {})
       store.close()
       app.quit()

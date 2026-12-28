@@ -98,6 +98,7 @@ pre { max-height: 180px; margin: 6px 0 0; overflow: auto; font: 12px/1.5 var(--f
 
 /* Choose */
 .choose { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: var(--space-5); flex: 1; min-height: 0; }
+.refresh { align-self: flex-end; margin-block: calc(-1 * var(--space-2)); }
 .source { display: flex; flex-direction: column; gap: var(--space-4); min-height: 0; }
 .destination { align-self: start; }
 .tree { flex: 1; min-height: 160px; padding: 6px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--panel); overflow: auto; }

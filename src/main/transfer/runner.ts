@@ -41,6 +41,8 @@ interface Active {
   inFlight: Map<string, PlannedItem>
   /** Folders where the engine was writing when it stopped. */
   cutOff: Set<string>
+  /** False until temporary files from an earlier crash are gone. */
+  cleaned: boolean
   bytesDone: number
   bytesKnown: number
   samples: { at: number; bytes: number }[]
@@ -53,14 +55,16 @@ const sizeOf = (item: PlannedItem): number => (item.state === 'skipped' ? 0 : it
 
 export class TransferRunner {
   private active: Active | null = null
-  private starting = false
+  /** Set while a copy is being checked before it starts. Pausing or canceling it then fills in the ending. */
+  private starting: { id: string; ending: Active['ending']; done: Promise<void> } | null = null
+  private closing = false
   private readonly listeners = new Set<(p: Progress) => void>()
   private last: Progress | null = null
   private onlineTimer: ReturnType<typeof setTimeout> | null = null
 
   constructor(private readonly options: RunnerOptions) {}
 
-  get busy(): boolean { return this.active !== null || this.starting }
+  get busy(): boolean { return this.active !== null || this.starting !== null }
   /** The latest progress, for a screen that opens mid-copy. */
   get latest(): Progress | null { return this.last }
 
@@ -71,65 +75,97 @@ export class TransferRunner {
 
   async start(id: string): Promise<void> {
     if (this.busy) throw new UserError('Another copy is already running.')
-    this.starting = true
+    this.stopWaitingForInternet()
+    const { promise, resolve } = Promise.withResolvers<void>()
+    const starting = this.starting = { id, ending: null, done: promise } as NonNullable<TransferRunner['starting']>
     try {
-      this.stopWaitingForInternet()
       const { store } = this.options
       const transfer = store.transfers.get(id)
-      const account = store.accounts.list().find((a) => a.id === transfer.accountId)
-      if (!account) throw new UserError('The account for this copy is no longer connected.')
+      const account = this.accountFor(transfer)
       if (transfer.state === 'planned') await mkdir(transfer.destRoot, { recursive: true })
       else if (!(await access(transfer.destRoot).then(() => true, () => false))) {
         this.settle(id, 'paused', 'destinationMissing')
         return
       }
-      if (transfer.state !== 'planned') await this.cleanUp(transfer)
+      if (starting.ending) {
+        this.settle(id, starting.ending.state, starting.ending.reason)
+        return
+      }
       store.transfers.setState(id, 'running', null)
       const active: Active = {
         id, tag: tagOf(id), account, provider: this.options.provider(account), transfer, stop: new AbortController(), ending: null,
-        inFlight: new Map(), cutOff: new Set(), ...store.transfers.sizes(id), samples: [], done: Promise.resolve()
+        inFlight: new Map(), cutOff: new Set(), cleaned: transfer.state === 'planned', ...store.transfers.sizes(id), samples: [], done: Promise.resolve()
       }
       this.active = active
       this.options.keepAwake(true)
       active.done = this.run(active)
     } finally {
-      this.starting = false
+      this.starting = null
+      resolve()
+      this.resumeWhenOnline()
     }
   }
 
-  /** Carries on with a copy that was waiting for the internet when the app last closed. */
+  private accountFor(transfer: Transfer): Account {
+    const account = this.options.store.accounts.list().find((a) => a.id === transfer.accountId)
+    if (!account) throw new UserError('The account for this copy is no longer connected.')
+    return account
+  }
+
+  /** Carries on with a copy that is waiting for the internet, unless something else is running. */
   resumeWhenOnline(): void {
-    const waiting = this.options.store.transfers.list().find((t) => t.state === 'paused' && t.pauseReason === 'offline')
+    if (this.busy || this.closing || this.onlineTimer !== null) return
+    const { store } = this.options
+    const connected = new Set(store.accounts.list().map((a) => a.id))
+    const waiting = store.transfers.list().find((t) => t.state === 'paused' && t.pauseReason === 'offline' && connected.has(t.accountId))
     if (waiting) this.waitForInternet(waiting.id)
+  }
+
+  /** Pauses for good, because the app is closing. */
+  async close(): Promise<void> {
+    this.closing = true
+    await this.pause()
   }
 
   resume(id: string): Promise<void> { return this.start(id) }
 
   async pause(): Promise<void> {
     this.stopWaitingForInternet()
+    const { starting } = this
+    if (starting) {
+      starting.ending ??= { state: 'paused', reason: 'user' }
+      await starting.done
+    }
     const { active } = this
-    if (!active) return
+    if (!active) { this.resumeWhenOnline(); return }
     this.end(active, 'paused', 'user')
     await active.done
   }
 
   async cancel(id: string): Promise<void> {
     this.stopWaitingForInternet()
+    const { starting } = this
+    if (starting?.id === id) {
+      starting.ending = { state: 'canceled', reason: null }
+      await starting.done
+    }
     const { active } = this
     if (active?.id === id) {
       this.end(active, 'canceled', null)
       await active.done
+      if (!active.cleaned) await this.cleanUp(active.transfer)
       return
     }
     const transfer = this.options.store.transfers.get(id)
-    if (transfer.state !== 'planned' && transfer.state !== 'paused') return
-    this.settle(id, 'canceled', null)
-    await this.cleanUp(transfer)
+    if (transfer.state === 'planned' || transfer.state === 'paused') this.settle(id, 'canceled', null)
+    if (['planned', 'paused'].includes(transfer.state) || starting?.id === id) await this.cleanUp(transfer)
+    this.resumeWhenOnline()
   }
 
   async retryFailed(id: string): Promise<void> {
     if (this.busy) throw new UserError('Another copy is already running.')
     const { transfers, together } = this.options.store
+    this.accountFor(transfers.get(id)) // before anything changes, so that the reasons aren't lost
     // A folder that couldn't be opened has nothing planned, so it has to be scanned again.
     const failed = transfers.items(id, { offset: 0, limit: Number.MAX_SAFE_INTEGER, state: 'failed' }).filter((i) => i.outputs.length > 0)
     if (failed.length === 0) throw new UserError("Folders that couldn't be opened have to be looked through again. Use Copy again.")
@@ -145,14 +181,15 @@ export class TransferRunner {
   }
 
   /** Removes the temporary files that a crash left behind. */
-  private async cleanUp({ id, destRoot }: Transfer): Promise<void> {
+  private async cleanUp({ id, destRoot }: Transfer, signal?: AbortSignal): Promise<void> {
     const folders = new Set<string>()
     let seen = 0
     for (const item of this.options.store.transfers.pending(id)) {
       for (const folder of foldersOf(item)) folders.add(folder)
       if (++seen % 500 === 0) await breathe() // so that a long list doesn't hold up the window
+      if (signal?.aborted) return
     }
-    await removeLeftovers(destRoot, tagOf(id), folders)
+    await removeLeftovers(destRoot, tagOf(id), folders, signal)
   }
 
   private end(active: Active, state: TransferState, reason: PauseReason | null): void {
@@ -179,6 +216,10 @@ export class TransferRunner {
         this.end(active, 'paused', verdict.kind === 'pause' ? verdict.reason : 'engineStopped')
       }
     }
+    if (!active.cleaned) {
+      await this.cleanUp(active.transfer, active.stop.signal).catch((e: unknown) => { console.error('Could not clean up:', rawText(e)) })
+      active.cleaned = !active.stop.signal.aborted
+    }
     await Promise.all(Array.from({ length: AT_ONCE }, worker))
     await removeLeftovers(active.transfer.destRoot, active.tag, active.cutOff)
     clearInterval(reporter)
@@ -187,7 +228,7 @@ export class TransferRunner {
     const { state, reason } = active.ending ?? { state: 'finished' as const, reason: null }
     try { this.settle(active.id, state, reason, active) } catch (e) { console.error('Could not save how the transfer ended:', rawText(e)) }
     if (reason === 'signIn') this.options.onSignInNeeded(active.account.id)
-    if (reason === 'offline') this.waitForInternet(active.id)
+    this.resumeWhenOnline()
   }
 
   private async process(active: Active, planned: PlannedItem): Promise<void> {
@@ -279,6 +320,7 @@ export class TransferRunner {
     this.onlineTimer = setTimeout(() => {
       void this.options.isOnline().catch(() => false).then((online) => {
         if (this.onlineTimer === null || this.busy) return
+        this.onlineTimer = null
         if (online) this.start(id).catch(() => {}); else this.waitForInternet(id)
       })
     }, ONLINE_CHECK_MS)
