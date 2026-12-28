@@ -1,0 +1,37 @@
+# The product name is also in src/shared/app-info.ts.
+appId: org.groundworkrobotics.easytransfer
+productName: EasyTransfer
+copyright: Copyright © 2026 Eric Dean
+directories: { output: dist, buildResources: build }
+files: [out/**, package.json]
+publish: null
+extraResources:
+  - { from: 'resources/rclone/${platform}-${arch}', to: rclone, filter: ['rclone', 'rclone.exe'] }
+  - { from: licenses, to: licenses }
+  - { from: LICENSE, to: licenses/LICENSE }
+  - { from: NOTICE, to: licenses/NOTICE }
+  - { from: src/renderer/brand/fonts/OFL.txt, to: licenses/OFL.txt }
+electronFuses:
+  runAsNode: false
+  enableNodeOptionsEnvironmentVariable: false
+  enableNodeCliInspectArguments: false
+  enableEmbeddedAsarIntegrityValidation: true
+  onlyLoadAppFromAsar: true
+win:
+  target: [{ target: nsis, arch: [x64] }]
+  icon: build/icon.png
+nsis:
+  oneClick: false
+  allowToChangeInstallationDirectory: true
+  artifactName: '${productName}-${version}-setup.${ext}'
+  installerSidebar: build/installerSidebar.bmp
+  uninstallerSidebar: build/installerSidebar.bmp
+mac:
+  target: [{ target: dmg, arch: [universal] }]
+  icon: build/icon-mac.png
+  category: public.app-category.utilities
+  artifactName: '${productName}-${version}-mac.${ext}'
+  minimumSystemVersion: '13.0'
+  # Signed without a certificate until paid signing is approved. macOS asks people to allow it once.
+  identity: '-'
+  hardenedRuntime: false
