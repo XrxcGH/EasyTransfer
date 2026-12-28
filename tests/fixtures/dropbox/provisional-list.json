@@ -1,0 +1,32 @@
+[
+  {
+    "Path": "Marketing/Team Files",
+    "Name": "Team Files",
+    "Size": -1,
+    "MimeType": "inode/directory",
+    "ModTime": "2026-01-02T03:04:05.000Z",
+    "IsDir": true,
+    "ID": "id:team"
+  },
+  {
+    "Path": "Marketing/logo.png",
+    "Name": "logo.png",
+    "Size": 1234,
+    "MimeType": "image/png",
+    "ModTime": "2026-01-02T03:04:05.000Z",
+    "IsDir": false,
+    "ID": "id:logo",
+    "Hashes": {
+      "dropbox": "ddd"
+    }
+  },
+  {
+    "Path": "Marketing/Notes.html",
+    "Name": "Notes.html",
+    "Size": -1,
+    "MimeType": "text/html",
+    "ModTime": "2026-01-02T03:04:05.000Z",
+    "IsDir": false,
+    "ID": "id:paper"
+  }
+]

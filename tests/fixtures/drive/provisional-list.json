@@ -1,0 +1,119 @@
+[
+  {
+    "Path": "Small Doc",
+    "Name": "Small Doc",
+    "Size": -1,
+    "MimeType": "application/vnd.google-apps.document",
+    "ModTime": "2026-01-02T03:04:05.000Z",
+    "IsDir": false,
+    "ID": "doc1"
+  },
+  {
+    "Path": "Numbers",
+    "Name": "Numbers",
+    "Size": -1,
+    "MimeType": "application/vnd.google-apps.spreadsheet",
+    "ModTime": "2026-01-02T03:04:05.000Z",
+    "IsDir": false,
+    "ID": "sheet1"
+  },
+  {
+    "Path": "Talk",
+    "Name": "Talk",
+    "Size": -1,
+    "MimeType": "application/vnd.google-apps.presentation",
+    "ModTime": "2026-01-02T03:04:05.000Z",
+    "IsDir": false,
+    "ID": "slides1"
+  },
+  {
+    "Path": "Sketch",
+    "Name": "Sketch",
+    "Size": -1,
+    "MimeType": "application/vnd.google-apps.drawing",
+    "ModTime": "2026-01-02T03:04:05.000Z",
+    "IsDir": false,
+    "ID": "drawing1"
+  },
+  {
+    "Path": "Survey",
+    "Name": "Survey",
+    "Size": -1,
+    "MimeType": "application/vnd.google-apps.form",
+    "ModTime": "2026-01-02T03:04:05.000Z",
+    "IsDir": false,
+    "ID": "form1"
+  },
+  {
+    "Path": "Gone",
+    "Name": "Gone",
+    "Size": -1,
+    "MimeType": "application/vnd.google-apps.shortcut.dangling",
+    "ModTime": "2026-01-02T03:04:05.000Z",
+    "IsDir": false,
+    "ID": "dangling1\tshort1"
+  },
+  {
+    "Path": "Twin.txt",
+    "Name": "Twin.txt",
+    "Size": 5,
+    "MimeType": "text/plain",
+    "ModTime": "2026-01-02T03:04:05.000Z",
+    "IsDir": false,
+    "ID": "twinA",
+    "Hashes": {
+      "md5": "aaa"
+    }
+  },
+  {
+    "Path": "Twin.txt",
+    "Name": "Twin.txt",
+    "Size": 6,
+    "MimeType": "text/plain",
+    "ModTime": "2026-01-02T03:04:05.000Z",
+    "IsDir": false,
+    "ID": "twinB",
+    "Hashes": {
+      "md5": "bbb"
+    }
+  },
+  {
+    "Path": "Linked.pdf",
+    "Name": "Linked.pdf",
+    "Size": 9,
+    "MimeType": "application/pdf",
+    "ModTime": "2026-01-02T03:04:05.000Z",
+    "IsDir": false,
+    "ID": "target1\tshort2",
+    "Hashes": {
+      "md5": "ccc"
+    }
+  },
+  {
+    "Path": "Twin folder",
+    "Name": "Twin folder",
+    "Size": -1,
+    "MimeType": "inode/directory",
+    "ModTime": "2026-01-02T03:04:05.000Z",
+    "IsDir": true,
+    "ID": "dirA"
+  },
+  {
+    "Path": "Twin folder",
+    "Name": "Twin folder",
+    "Size": -1,
+    "MimeType": "inode/directory",
+    "ModTime": "2026-01-02T03:04:05.000Z",
+    "IsDir": true,
+    "ID": "dirB"
+  },
+  {
+    "Path": "Linked folder",
+    "Name": "Linked folder",
+    "Size": -1,
+    "MimeType": "inode/directory",
+    "ModTime": "2026-01-02T03:04:05.000Z",
+    "IsDir": true,
+    "ID": "dirC\tshort3"
+  }
+]
