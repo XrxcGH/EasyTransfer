@@ -1,7 +1,7 @@
 {
   "name": "easytransfer",
   "productName": "EasyTransfer",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "description": "Copies files and folders out of Google Drive, Dropbox, and HiDrive",
   "author": "Groundwork Robotics",
   "license": "Apache-2.0",
