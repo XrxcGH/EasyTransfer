@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto'
 import { access } from 'node:fs/promises'
 import { z, type ZodType } from 'zod'
+import { SOURCE_URL } from '../shared/app-info'
 import type { HistoryRow, Method, Mode, PlanResult, Reply } from '../shared/ipc'
 import { METHODS, PAGE_SIZE } from '../shared/ipc'
 import type { Account, GoogleFormats, LeaveOut, ScanSummary, Selected, SourceEntry, Transfer } from '../shared/types'
@@ -60,7 +61,7 @@ const stateSchema = z.enum(['pending', 'copying', 'copied', 'skipped', 'unsuppor
 /** What may follow an account's ID in a location. Anything else could redirect its sign-in. */
 const OPTIONS = /^(:\/?|(,(show_all_gdocs=true|shared_with_me=true|(team_drive|root_folder_id)=[\w-]+))+:)$/
 const csvName = (label: string, what: string, date: string): string => `${label.replace(/[<>:"/\\|?*]/g, '_')} ${what} ${date.slice(0, 10)}.csv`
-const LINKS = new Set(['drive.google.com', 'docs.google.com', 'www.dropbox.com', 'hidrive.ionos.com', 'groundworkrobotics.org'])
+const LINKS = new Set(['drive.google.com', 'docs.google.com', 'www.dropbox.com', 'hidrive.ionos.com'])
 
 export function createApi(deps: ApiDeps): { dispatch(method: string, args: unknown): Promise<Reply> } {
   const { store, accounts, runner, client } = deps
@@ -243,7 +244,7 @@ export function createApi(deps: ApiDeps): { dispatch(method: string, args: unkno
     'transfers.sizes': on([text], (id) => store.transfers.sizes(id)),
     openLink: on([text], async (link) => {
       const url = URL.parse(link)
-      if (!url || url.protocol !== 'https:' || !LINKS.has(url.hostname) || url.username) throw new UserError("That link can't be opened.")
+      if (!url || (url.href !== SOURCE_URL && (url.protocol !== 'https:' || !LINKS.has(url.hostname) || url.username))) throw new UserError("That link can't be opened.")
       await deps.openExternal(url.href)
     }),
     setMode: on([z.enum(['dark', 'light'])], (mode) => { deps.setMode(mode) })

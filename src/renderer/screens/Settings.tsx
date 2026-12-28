@@ -1,15 +1,31 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { version } from '../../../package.json'
-import { APP_NAME } from '../../shared/app-info'
+import { APP_NAME, SOURCE_URL } from '../../shared/app-info'
 import type { Api, Mode } from '../../shared/ipc'
 import type { Account } from '../../shared/types'
+import { LICENSE, NOTICES, PRIVACY } from '../about-text'
 import { AppMark, MakerMark } from '../components/Marks'
 import { ProblemNote } from '../components/ProblemNote'
+import { TextPage } from '../components/TextPage'
 import { applyMode, savedMode } from '../theme'
 import { useTask } from '../use-task'
 
-/** The number goes up when the accounts change, because a sign-in can finish while this is open. */
-export function Settings({ api, changes, onAccounts }: { api: Api; changes: number; onAccounts(): void }) {
+const PAGES = { License: LICENSE, 'Third-party notices': NOTICES, Privacy: PRIVACY }
+type Page = keyof typeof PAGES
+
+interface Props {
+  api: Api
+  /** A new object each time the person chooses Settings, which closes an open page. */
+  visit: object
+  /** Goes up when the accounts change, because a sign-in can finish while this is open. */
+  changes: number
+  onAccounts(): void
+}
+export function Settings({ api, visit, changes, onAccounts }: Props) {
+  const [page, setPage] = useState<Page | null>(null)
+  /** The button to go back to after a page closes. */
+  const from = useRef<Page | null>(null)
+  useEffect(() => { from.current = null; setPage(null) }, [visit])
   const [accounts, setAccounts] = useState<Account[] | null>(null)
   const { problem, run } = useTask()
   useEffect(() => { void run(async () => { setAccounts(await api.accounts.list()) }) }, [changes])
@@ -17,6 +33,10 @@ export function Settings({ api, changes, onAccounts }: { api: Api; changes: numb
   const choice = (label: string, value: Mode) =>
     <label className="check"><input type="radio" name="mode" checked={mode === value} onChange={() => { setMode(value); applyMode(value, api) }} /> {label}</label>
 
+  const link = (name: Page) =>
+    <button ref={(button) => { if (button && from.current === name) { from.current = null; button.focus() } }} onClick={() => { from.current = name; setPage(name) }}>{name}</button>
+
+  if (page) return <TextPage title={page} text={PAGES[page]} onBack={() => { setPage(null) }} />
   return (
     <>
       <h1>Settings</h1>
@@ -45,9 +65,15 @@ export function Settings({ api, changes, onAccounts }: { api: Api; changes: numb
             <AppMark large />
             <div>
               <p className="about-name">{APP_NAME}</p>
-              <p>Copies files and folders from your online drives to your computer.</p>
-              <p className="version">{version}</p>
+              <p className="version">Version {version}</p>
             </div>
+          </div>
+          <p>Copies files and folders from your online drives to your computer.</p>
+          <div className="buttons">
+            {link('License')}
+            {link('Third-party notices')}
+            <button onClick={() => void run(() => api.openLink(SOURCE_URL))}>Source</button>
+            {link('Privacy')}
           </div>
           <p>{APP_NAME} is open source under the Apache License 2.0. It uses rclone (MIT License) to copy files, and Electron, React, yauzl, and Zod (MIT License).</p>
           <p>The Hanken Grotesk typeface is under the SIL Open Font License 1.1. The full notices are in the app's licenses folder.</p>

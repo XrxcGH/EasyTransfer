@@ -5,6 +5,7 @@ import { App } from '../../src/renderer/App'
 import { ApiError } from '../../src/renderer/api'
 import { bytes } from '../../src/renderer/format'
 import type { PlanResult } from '../../src/shared/ipc'
+import { version } from '../../package.json'
 import { entry } from '../helpers/items'
 import { counts, fakeApi, planResult, progress, row, show } from './setup'
 
@@ -95,6 +96,50 @@ test('settings offers one look in dark or light, and remembers the choice', asyn
   expect([document.documentElement.dataset.theme, localStorage.getItem('filefall.mode')]).toEqual(['light', 'light'])
   expect(api.setMode).toHaveBeenLastCalledWith('light')
   localStorage.clear()
+})
+
+async function about() {
+  const api = withFiles()
+  const { user } = show(<App api={api} />)
+  await box()
+  await user.click(nav('Settings'))
+  const card = (await screen.findByRole('heading', { name: 'About Filefall' })).closest('section')!
+  return { api, user, card }
+}
+const heading = () => screen.getByRole('heading', { level: 1 })
+
+test('about shows the app, its links, and who made it, in that order', async () => {
+  const { api, user, card } = await about()
+  expect(card.querySelector('.about')!.firstElementChild!.tagName).toBe('IMG')
+  const parts = ['Filefall', `Version ${version}`, 'Copies files and folders from your online drives to your computer.', 'License', 'Third-party notices', 'Source', 'Privacy', 'Made by Eric Dean']
+  const places = parts.map((text) => within(card).getByText(text))
+  for (const [n, place] of places.slice(1).entries()) expect(places[n]!.compareDocumentPosition(place) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  expect(within(card).getAllByRole('button').map((b) => b.textContent)).toEqual(['License', 'Third-party notices', 'Source', 'Privacy'])
+  await user.click(within(card).getByRole('button', { name: 'Source' }))
+  expect(api.openLink).toHaveBeenCalledWith('https://github.com/XrxcGH/Filefall')
+})
+
+test('privacy shows the approved words, and Back returns to the button that opened it', async () => {
+  const { user } = await about()
+  await user.click(screen.getByRole('button', { name: 'Privacy' }))
+  expect(heading().textContent).toBe('Privacy')
+  expect(document.activeElement).toBe(heading())
+  expect(screen.getByText('Filefall has no server and no tracking. Files go straight from your online drive to your computer. You sign in on the service\'s own page, so Filefall never sees your password. Your sign-ins are kept in an encrypted file on this computer. Another program running under your computer account could still ask for the key to it. Your past copies, including file names, are also saved on this computer. Filefall never changes your online files. Dropbox\'s sign-in also allows editing, but Filefall never uses it.')).toBeTruthy()
+  await user.click(screen.getByRole('button', { name: 'Back' }))
+  expect(heading().textContent).toBe('Settings')
+  expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Privacy' }))
+})
+
+test('the license and the notices open in the app, and choosing Settings closes them', async () => {
+  const { user } = await about()
+  await user.click(screen.getByRole('button', { name: 'License' }))
+  expect(screen.getByText(/Apache License\s+Version 2.0, January 2004/)).toBeTruthy()
+  await user.click(nav('Settings'))
+  expect(heading().textContent).toBe('Settings')
+  await user.click(screen.getByRole('button', { name: 'Third-party notices' }))
+  const text = document.querySelector('.text')!.textContent
+  for (const part of ['rclone 1.76.1', 'React 19', 'LICENSES.chromium.html', 'Hanken Grotesk Project Authors', 'SIL OPEN FONT LICENSE']) expect(text).toContain(part)
+  expect(text).not.toContain('```')
 })
 
 test('settings offers to connect the first account', async () => {
