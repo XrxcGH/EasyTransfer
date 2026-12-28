@@ -61,20 +61,22 @@ export function FileTree({ api, accountId, tree, onChange: onChangeHere }: Props
   const refresh = () => run(async () => {
     setRefreshing(true)
     try {
-      forget()
       const lists = new Map<string, SourceEntry[]>()
+      const folders: [string, SourceEntry][] = []
       const add = async (parent: string, entries: SourceEntry[]): Promise<void> => {
         lists.set(parent, entries)
         await Promise.all(entries.map(async (entry) => {
           const id = parent ? `${parent}\n${entry.key}` : entry.key
           if (entry.kind !== 'folder') return
-          if (parent) measure(id, entry)
+          if (parent) folders.push([id, entry])
           if (open.has(id)) await add(id, await api.browse.list(accountId, entry))
         }))
       }
       await add('', await api.browse.roots(accountId))
       onChange((t) => t && t.refreshed(lists))
       setOpen((s) => new Set([...s].filter((id) => lists.has(id)))) // the others have nothing to show until they are read again
+      forget()
+      for (const [id, folder] of folders) measure(id, folder)
     } finally { setRefreshing(false) }
   })
   const collapse = (id: string): void => { setOpen((s) => { const next = new Set(s); next.delete(id); return next }) }

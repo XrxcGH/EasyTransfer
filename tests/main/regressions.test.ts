@@ -292,3 +292,16 @@ test('a copy waiting for the internet carries on after a different copy finishes
     expect(store.transfers.get('waiting').state).toBe('finished')
   } finally { vi.useRealTimers() }
 })
+
+test.each([['the item', 'a1:', 'a2:', false], ['a folder above it', 'a2:', 'a1:', false], ['nothing', 'a2:', 'a2:', true]])('a copy is refused when %s belongs to a different account', async (_what, itemFs, parentFs, ok) => {
+  const [store, dest] = [newStore(), tempDir()]
+  store.accounts.save({ id: 'a2', service: 'drive', label: 'Other files', status: 'ok' })
+  const list = vi.fn(async () => [])
+  const api = apiFor(store, { chooseFolder: async () => dest, providers: { drive: { ...treeProvider({}), list }, dropbox: treeProvider({}) } })
+  const at = (fs: string, name: string) => entry({ name, kind: 'folder', location: { fs, remote: '', id: null } })
+  await api.dispatch('plan.chooseFolder', [])
+  const reply = await api.dispatch('plan.create', [{ accountId: 'a2', selection: [{ entry: at(itemFs, 'F'), parents: [at(parentFs, 'P')] }], folder: dest, newFolder: false, formats: { office: true, pdf: true } }])
+  expect(reply).toMatchObject(ok ? { ok } : { ok, message: 'That item belongs to a different account.' })
+  expect(store.transfers.list()).toHaveLength(ok ? 1 : 0)
+  expect(list).toHaveBeenCalledTimes(ok ? 1 : 0)
+})

@@ -266,3 +266,19 @@ test('a refresh measures folders again', async () => {
   await user.click(screen.getByRole('button', { name: 'Refresh' }))
   expect(await screen.findByText('5 KB')).toBeTruthy()
 })
+
+test('a refresh that fails still finishes measuring the folders already shown', async () => {
+  const api = withFiles()
+  api.browse.list.mockResolvedValue(['A', 'B', 'C', 'D'].map(dir) as never)
+  const answers: (() => void)[] = []
+  api.browse.size.mockImplementation((() => new Promise((done) => { answers.push(() => { done(1000) }) })) as never)
+  const { user } = show(<App api={api} />)
+  await box()
+  await user.click(screen.getByRole('button', { name: 'Open My Drive' }))
+  await screen.findByText('D')
+  api.browse.roots.mockRejectedValueOnce(new ApiError('There is no internet connection. Try again when it returns.', '') as never)
+  await user.click(screen.getByRole('button', { name: 'Refresh' }))
+  await screen.findByRole('alert')
+  for (let n = 0; n < 4; n++) await act(async () => { answers[n]?.() })
+  expect(screen.getAllByText('1 KB')).toHaveLength(4)
+})
