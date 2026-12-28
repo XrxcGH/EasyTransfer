@@ -240,6 +240,7 @@ export function createApi(deps: ApiDeps): { dispatch(method: string, args: unkno
     }),
     'transfers.openFolder': on([text], async (id) => { await deps.openPath(store.transfers.get(id).destRoot) }),
     'transfers.current': on([], () => runner.latest),
+    'transfers.sizes': on([text], (id) => store.transfers.sizes(id)),
     openLink: on([text], async (link) => {
       const url = URL.parse(link)
       if (!url || url.protocol !== 'https:' || !LINKS.has(url.hostname) || url.username) throw new UserError("That link can't be opened.")

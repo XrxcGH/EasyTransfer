@@ -77,6 +77,8 @@ export interface Api {
     exportCsv(id: string): Promise<boolean>
     openFolder(id: string): Promise<void>
     current(): Promise<Progress | null>
+    /** For a copy that hasn't reported any progress since the app opened. */
+    sizes(id: string): Promise<Pick<Progress, 'bytesDone' | 'bytesKnown'>>
     onProgress(callback: (progress: Progress) => void): () => void
   }
   openLink(url: string): Promise<void>
@@ -90,7 +92,7 @@ export const METHODS = [
   'browse.roots', 'browse.list', 'browse.size', 'plan.chooseFolder', 'plan.freeBytes', 'plan.create', 'plan.cancel',
   'scan.start', 'scan.discard', 'scan.inside', 'scan.files', 'scan.types', 'scan.duplicates', 'scan.sameFiles', 'scan.total', 'scan.exportCsv',
   'transfers.start', 'transfers.pause', 'transfers.resume', 'transfers.cancel', 'transfers.retryFailed', 'transfers.copyAgain',
-  'transfers.history', 'transfers.report', 'transfers.items', 'transfers.exportCsv', 'transfers.openFolder', 'transfers.current', 'openLink', 'setTheme'
+  'transfers.history', 'transfers.report', 'transfers.items', 'transfers.exportCsv', 'transfers.openFolder', 'transfers.current', 'transfers.sizes', 'openLink', 'setTheme'
 ] as const
 export type Method = (typeof METHODS)[number]
 export type Reply = { ok: true; value: unknown } | { ok: false; message: string; details: string }

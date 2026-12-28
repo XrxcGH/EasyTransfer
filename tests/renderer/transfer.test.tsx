@@ -85,6 +85,15 @@ test('asks before canceling', async () => {
   expect(api.transfers.cancel).toHaveBeenCalledWith('t1')
 })
 
+test('a paused copy opened again shows how much is done by size', async () => {
+  const api = fakeApi()
+  api.transfers.history.mockResolvedValue([row({ state: 'paused', pauseReason: 'user', counts: counts({ copied: 2, pending: 1 }) })])
+  api.transfers.sizes.mockResolvedValue({ bytesDone: 2_100_000, bytesKnown: 12_600_000_000 })
+  show(<Transfer api={api} id="t1" again={again()} />)
+  expect((await screen.findByRole('progressbar')).getAttribute('aria-valuenow')).toBe('0')
+  expect(screen.getByText(/2 of 3 items done, 2.1 MB of/)).toBeTruthy()
+})
+
 test('says that a file only partly copied starts again after a pause', async () => {
   const api = fakeApi()
   api.transfers.history.mockResolvedValue([row({ state: 'paused', pauseReason: 'user' })])
