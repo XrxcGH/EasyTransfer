@@ -25,7 +25,11 @@ export interface Store {
     pending(id: string): Iterable<PlannedItem>
   }
   /** Items are matched by the service's own ID, so records outlive a removed account. */
-  records: { find(destRoot: string, service: ServiceId, itemKey: string): CopyRecord[]; save(destRoot: string, record: CopyRecord): void }
+  records: {
+    find(destRoot: string, service: ServiceId, itemKey: string): CopyRecord[]
+    any(destRoot: string): boolean
+    save(destRoot: string, record: CopyRecord): void
+  }
   /** Runs the changes as one unit. Nested calls join the outer one. */
   together(change: () => void): void
   close(): void
@@ -79,6 +83,7 @@ export function openStore(file: string): Store {
     counts: db.prepare('SELECT state, COUNT(*) AS n FROM items WHERE transfer = ? GROUP BY state'),
     pending: db.prepare("SELECT seq, json FROM items WHERE transfer = ? AND state = 'pending' AND seq > ? ORDER BY seq LIMIT 200"),
     records: db.prepare('SELECT json FROM records WHERE dest = ? AND service = ? AND item = ? ORDER BY seq DESC'),
+    anyRecord: db.prepare('SELECT 1 FROM records WHERE dest = ? LIMIT 1'),
     addRecord: db.prepare('INSERT INTO records (dest, service, item, json) VALUES (?, ?, ?, ?)')
   }
 
@@ -122,6 +127,7 @@ export function openStore(file: string): Store {
     },
     records: {
       find: (dest, service, key) => q.records.all(destKey(dest), service, key).map((r) => parse<CopyRecord>(r)),
+      any: (dest) => q.anyRecord.get(destKey(dest)) !== undefined,
       save: (dest, record) => { q.addRecord.run(destKey(dest), record.service, record.itemKey, JSON.stringify(record)) }
     },
     together,
