@@ -1,7 +1,7 @@
 import type { PauseReason } from './types'
 
 export const PAUSED: Record<PauseReason, string> = {
-  user: 'Paused.',
+  user: 'Paused. Finished files are safe. A file that was only partly copied starts again.',
   signIn: 'This account needs you to sign in again.',
   diskFull: 'The destination is full. Free up some space, then resume.',
   dailyLimit: "You've reached the service's daily limit. Resume tomorrow.",

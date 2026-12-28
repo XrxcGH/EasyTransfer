@@ -61,6 +61,41 @@ test('a scan that finishes while another screen is open waits to be reviewed', a
   expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Review the copy')
 })
 
+test('settings lists the accounts and leads to changing them', async () => {
+  const { user } = show(<App api={withFiles()} />)
+  await box()
+  await user.click(nav('Settings'))
+  expect(await screen.findByText('Team files', { selector: 'li' })).toBeTruthy()
+  await user.click(screen.getByRole('button', { name: 'Change accounts' }))
+  expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Accounts')
+})
+
+test('settings shows an account whose sign-in finishes while it is open, and one that needs a new sign-in', async () => {
+  const api = withFiles()
+  api.accounts.list.mockResolvedValue([])
+  let finish = (): void => {}
+  api.accounts.connect.mockImplementation(() => new Promise<void>((done) => { finish = done }))
+  const { user } = show(<App api={api} />)
+  await user.click(await screen.findByRole('button', { name: 'Connect an account' }))
+  await user.click(await screen.findByRole('button', { name: 'Connect Google Drive' }))
+  await user.click(nav('Settings'))
+  await screen.findByText('No account is connected yet.')
+  api.accounts.list.mockResolvedValue([{ id: 'a1', service: 'drive', label: 'Team files', status: 'needsSignIn' }] as never)
+  await act(async () => { finish() })
+  expect(await screen.findByText('Team files (sign in again)', { selector: 'li' })).toBeTruthy()
+})
+
+test('settings offers to connect the first account', async () => {
+  const api = withFiles()
+  api.accounts.list.mockResolvedValue([])
+  const { user } = show(<App api={api} />)
+  await screen.findByRole('button', { name: 'Connect an account' })
+  await user.click(nav('Settings'))
+  expect(await screen.findByText('No account is connected yet.')).toBeTruthy()
+  await user.click(screen.getByRole('button', { name: 'Connect an account' }))
+  expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Accounts')
+})
+
 test('an account connected on the other screen shows up', async () => {
   const api = withFiles()
   api.accounts.list.mockResolvedValue([])

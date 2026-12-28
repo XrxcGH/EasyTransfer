@@ -85,6 +85,13 @@ test('asks before canceling', async () => {
   expect(api.transfers.cancel).toHaveBeenCalledWith('t1')
 })
 
+test('says that a file only partly copied starts again after a pause', async () => {
+  const api = fakeApi()
+  api.transfers.history.mockResolvedValue([row({ state: 'paused', pauseReason: 'user' })])
+  show(<Transfer api={api} id="t1" again={again()} />)
+  expect(await screen.findByText('Paused. Finished files are safe. A file that was only partly copied starts again.')).toBeTruthy()
+})
+
 test('says Finished only when nothing needs attention', async () => {
   show(<Transfer api={fakeApi()} id="t1" again={again()} />)
   expect((await screen.findByRole('heading', { level: 1 })).textContent).toBe('Finished')
@@ -106,6 +113,21 @@ test('counts failed and unsupported items as needing a check', async () => {
   await user.click(screen.getByRole('button', { name: 'Open folder' }))
   expect(api.transfers.exportCsv).toHaveBeenCalledWith('t1')
   expect(api.transfers.openFolder).toHaveBeenCalledWith('t1')
+})
+
+test('a retry that finishes at once updates the report, every time', async () => {
+  const api = fakeApi()
+  let c = counts({ copied: 4, failed: 2 })
+  api.transfers.history.mockImplementation(async () => [row({ counts: c })])
+  api.transfers.report.mockImplementation(async () => report({ counts: c }))
+  const { user } = show(<Transfer api={api} id="t1" again={again()} />)
+  for (const failed of [1, 0]) {
+    await user.click(await screen.findByRole('button', { name: 'Retry failed' }))
+    c = counts({ copied: 6 - failed, failed })
+    act(() => { api.send({ transferId: 't1', state: 'finished', pauseReason: null, counts: c, bytesDone: 0, bytesKnown: 0, bytesPerSecond: 0, current: [] }) })
+    await screen.findByRole('heading', { name: failed ? 'Finished with 1 item to check' : 'Finished' })
+  }
+  expect(screen.queryByRole('button', { name: 'Retry failed' })).toBeNull()
 })
 
 test('moves to the report when the copy finishes', async () => {

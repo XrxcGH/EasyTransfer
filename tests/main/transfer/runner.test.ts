@@ -57,6 +57,15 @@ async function until(done: () => boolean, stepMs = 50): Promise<void> {
 const state = () => store.transfers.get('t1')
 const counts = () => store.transfers.counts('t1')
 
+test('says how much there is to copy as soon as it starts', async () => {
+  planned(3)
+  const r = runner(copied)
+  await r.start('t1')
+  await Promise.resolve()
+  expect(r.latest).toMatchObject({ state: 'running', bytesKnown: store.transfers.sizes('t1').bytesKnown })
+  await until(() => state().state === 'finished')
+})
+
 test('copies everything, at most four at a time, then finishes', async () => {
   planned(20)
   let now = 0
