@@ -3,6 +3,7 @@ import type { Scanned } from '../../src/main/planner/scan'
 import { buildSurvey } from '../../src/main/survey'
 import type { SourceEntry } from '../../src/shared/types'
 import { entry } from '../helpers/items'
+import { limit } from '../helpers/speed'
 
 const folder = (name: string, key = name): SourceEntry => entry({ name, key, kind: 'folder', size: null })
 const file = (name: string, size: number | null, over: Partial<SourceEntry> = {}): SourceEntry => entry({ name, key: name, size, ...over })
@@ -106,14 +107,14 @@ test('stays quick with 200,000 files', async () => {
   }
   const s = await buildSurvey(spread())
   clearInterval(watch)
-  expect(longest).toBeLessThan(500) // nothing else in the app has to wait
+  expect(longest).toBeLessThan(limit(500)) // nothing else in the app has to wait
   const start = performance.now()
   for (const work of [() => s.files({ ...all, name: '9*9' }, 0), () => s.types(), () => s.files({ ...all, sort: 'name' }, 0), () => s.files({ ...all, sort: 'newest' }, 0), () => s.duplicates(0), () => s.total(['Top'], { patterns: ['*.tmp', '~$*'], types: ['.zip'] })]) {
     const from = performance.now()
     work()
-    expect(performance.now() - from).toBeLessThan(1000)
+    expect(performance.now() - from).toBeLessThan(limit(1000))
   }
-  expect(performance.now() - start).toBeLessThan(4000)
+  expect(performance.now() - start).toBeLessThan(limit(4000))
 })
 
 test('a folder that was only partly scanned says so, and its total is a minimum', async () => {

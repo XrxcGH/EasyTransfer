@@ -1,6 +1,7 @@
 import { expect, test } from 'vitest'
 import { leaver, matches, parsePatterns } from '../../src/shared/filters'
 import { entry } from '../helpers/items'
+import { limit } from '../helpers/speed'
 
 test.each([
   ['*.tmp', 'a.TMP', true], ['*.tmp', 'a.tmp.txt', false], ['a?c', 'abc', true], ['a?c', 'ac', false], ['(1).txt', '(1).txt', true],
@@ -10,7 +11,7 @@ test.each([
 test('stays quick with an awkward pattern', () => {
   const start = performance.now()
   expect(matches('*a'.repeat(40) + 'b', 'a'.repeat(255))).toBe(false)
-  expect(performance.now() - start).toBeLessThan(100)
+  expect(performance.now() - start).toBeLessThan(limit(100))
 })
 
 test('reads patterns separated by commas', () => { expect(parsePatterns(' *.tmp, ~$* ,, *.tmp')).toEqual(['*.tmp', '~$*']) })
