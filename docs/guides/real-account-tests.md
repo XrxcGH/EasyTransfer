@@ -18,6 +18,7 @@ Automated tests use folders on the computer, never real accounts. These checks u
 | Edit two files at the source, then choose **Copy again** | Only two numbered copies are added | Not run | Not run | Not run |
 | Look at the source | Nothing has changed | Not run | Not run | Not run |
 | Sign in again after 8 days | The account still works, or asks you to sign in again | Not run | Not run | Not run |
+| Sign in again with the same account, then with a different one | The first is accepted, the second is refused and changes nothing | Not run | Not run | Not run |
 
 ## One large copy
 

@@ -15,7 +15,7 @@ export function createApi(bridge: Bridge): Api {
   return {
     accounts: {
       services: call('accounts.services'), list: call('accounts.list'), connect: call('accounts.connect'),
-      cancelConnect: call('accounts.cancelConnect'), reconnect: call('accounts.reconnect'), remove: call('accounts.remove')
+      cancelConnect: call('accounts.cancelConnect'), reconnect: call('accounts.reconnect'), paused: call('accounts.paused'), remove: call('accounts.remove')
     },
     browse: { roots: call('browse.roots'), list: call('browse.list'), size: call('browse.size') },
     plan: {

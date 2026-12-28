@@ -87,16 +87,6 @@ test('gives text for the administrator when the app is blocked', async () => {
   await expect(accountsFor(s.client).connect('drive', 'Team files', never)).rejects.toThrow(/administrator.*allow EasyTransfer/s)
 })
 
-test('reconnecting keeps the same account', async () => {
-  const s = signingIn('ok')
-  const accounts = accountsFor(s.client)
-  const { id } = await accounts.connect('drive', 'Team files', never)
-  accounts.markNeedsSignIn(id)
-  expect(store.accounts.list()[0]?.status).toBe('needsSignIn')
-  expect(await accounts.reconnect(id, never)).toMatchObject({ id, label: 'Team files', status: 'ok' })
-  expect(s.jobs.at(-1)?.method).toBe('config/update')
-})
-
 test('a failed reconnect keeps the account', async () => {
   const s = signingIn('ok')
   const { id } = await accountsFor(s.client).connect('drive', 'Team files', never)

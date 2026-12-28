@@ -48,7 +48,12 @@ jobs:
       - run: npm run rclone -- ${{ matrix.rclone }}
       - run: npm run typecheck
       - run: npm test
-      - run: npm run dist
+      # macOS sometimes keeps a new disk image open for a moment, which stops the installer from being finished.
+      - name: Keep macOS from indexing new disk images
+        if: runner.os == 'macOS'
+        run: sudo mdutil -a -i off
+      - name: Build the installer
+        run: npm run dist || { [ "$RUNNER_OS" = macOS ] && sleep 20 && npm run dist; }
         env:
           EASYTRANSFER_GOOGLE_CLIENT_ID: ${{ secrets.EASYTRANSFER_GOOGLE_CLIENT_ID }}
           EASYTRANSFER_GOOGLE_CLIENT_SECRET: ${{ secrets.EASYTRANSFER_GOOGLE_CLIENT_SECRET }}

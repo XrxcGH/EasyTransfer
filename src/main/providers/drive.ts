@@ -1,7 +1,7 @@
 import { z } from 'zod'
 import type { Format, SourceEntry } from '../../shared/types'
 import type { Registration } from '../registration'
-import { folder, listFolder, LOCAL, type Listed, type Provider } from './types'
+import { askService, folder, listFolder, LOCAL, type Listed, type Provider } from './types'
 
 const GOOGLE = 'application/vnd.google-apps.'
 const EXPORTS: Record<string, Format> = {
@@ -9,6 +9,7 @@ const EXPORTS: Record<string, Format> = {
   [`${GOOGLE}presentation`]: 'pptx', [`${GOOGLE}drawing`]: 'svg'
 }
 const drives = z.object({ result: z.array(z.object({ id: z.string(), name: z.string() })).nullish() })
+const about = z.object({ user: z.object({ permissionId: z.string().min(1) }) })
 const account = (fs: string): string => fs.slice(0, fs.search(/[,:]/))
 
 /** Folders are opened by ID, because Google allows several with the same name. */
@@ -39,6 +40,8 @@ export function createDrive(registration: Registration): Provider {
       type: 'drive',
       parameters: { client_id: registration.googleId, client_secret: registration.googleSecret, scope: 'drive.readonly' }
     }),
+    whoIs: async (client, id, signal) =>
+      (await askService(client, id, { url: 'https://www.googleapis.com/drive/v3/about?fields=user(permissionId)' }, about, signal)).user.permissionId,
     async roots(client, id) {
       const { result } = await client.call('backend/command', { command: 'drives', fs: `${id}:` }, drives)
       return [

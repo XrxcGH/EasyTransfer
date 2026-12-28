@@ -7,7 +7,7 @@ export function bytes(n: number): string {
   return `${value < 10 ? Number(value.toFixed(1)) : Math.round(value)} ${UNITS[unit]}`
 }
 
-export const count = (n: number, noun: string): string => `${n.toLocaleString()} ${noun}${n === 1 ? '' : 's'}`
+export const count = (n: number, noun: string, plural = `${noun}s`): string => `${n.toLocaleString()} ${n === 1 ? noun : plural}`
 
 export const percent = (share: number): string => (share > 0 && share < .01 ? '<1%' : `${Math.round(share * 100)}%`)
 

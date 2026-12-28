@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { APP_NAME } from '../../shared/app-info'
 import type { Api, ServiceInfo } from '../../shared/ipc'
 import type { Account } from '../../shared/types'
+import { count } from '../format'
 import { ProblemNote } from '../components/ProblemNote'
 import { SigningIn } from '../components/Waiting'
 import { useTask } from '../use-task'
@@ -10,7 +11,7 @@ export function Accounts({ api, shown = true }: { api: Api; shown?: boolean }) {
   const [services, setServices] = useState<ServiceInfo[]>([])
   const [accounts, setAccounts] = useState<Account[]>([])
   const [label, setLabel] = useState('')
-  const [removing, setRemoving] = useState<string | null>(null)
+  const [removing, setRemoving] = useState<{ id: string; paused: number } | null>(null)
   const [signingIn, setSigningIn] = useState(false)
   const { busy, problem, run } = useTask()
 
@@ -33,15 +34,19 @@ export function Accounts({ api, shown = true }: { api: Api; shown?: boolean }) {
           {accounts.map((a) => (
             <li key={a.id}>
               <div className="row-main"><strong>{a.label}</strong><span className="note">{nameOf(a)}</span></div>
-              {removing === a.id
+              {removing?.id === a.id
                 ? <>
+                    {removing.paused > 0 && <span>{count(removing.paused, 'paused copy', 'paused copies')} from this account can't finish without it.</span>}
                     <span>Files you already copied stay where they are.</span>
                     <button onClick={() => { setRemoving(null) }}>Keep</button>
-                    <button className="danger" onClick={() => void run(async () => { await api.accounts.remove(a.id); setRemoving(null); await refresh() })}>Remove account</button>
+                    <button className="danger" disabled={busy} onClick={() => void run(async () => {
+                      try { await api.accounts.remove(a.id, removing.paused > 0) } finally { setRemoving(null) }
+                      await refresh()
+                    })}>{removing.paused > 0 ? 'Cancel copies and remove account' : 'Remove account'}</button>
                   </>
                 : <>
                     {a.status === 'needsSignIn' && <button className="primary" disabled={busy} onClick={() => void signIn(() => api.accounts.reconnect(a.id))}>Sign in again</button>}
-                    <button aria-label={`Remove ${a.label}`} disabled={busy} onClick={() => { setRemoving(a.id) }}>Remove</button>
+                    <button aria-label={`Remove ${a.label}`} disabled={busy} onClick={() => void run(async () => { setRemoving({ id: a.id, paused: await api.accounts.paused(a.id) }) })}>Remove</button>
                   </>}
             </li>
           ))}

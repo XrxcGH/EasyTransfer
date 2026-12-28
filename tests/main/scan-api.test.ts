@@ -55,7 +55,7 @@ test('a scan answers only for its own account, and not once it is discarded', as
 test('removing an account discards its scan', async () => {
   const { call } = setUp()
   await call('scan.start', 'a1', [])
-  await call('accounts.remove', 'a1')
+  await call('accounts.remove', 'a1', false)
   await expect(call('scan.types', 'a1')).rejects.toThrow('Scan this account first.')
 })
 

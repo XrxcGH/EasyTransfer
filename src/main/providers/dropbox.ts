@@ -1,6 +1,9 @@
+import { z } from 'zod'
 import type { SourceEntry } from '../../shared/types'
 import type { Registration } from '../registration'
-import { copyFile, listFolder, type Listed, type Provider } from './types'
+import { askService, copyFile, listFolder, type Listed, type Provider } from './types'
+
+const person = z.object({ account_id: z.string().min(1) })
 
 function toEntry(item: Listed, fs: string): SourceEntry {
   // Paper documents can only be exported, so Dropbox gives no size for them.
@@ -24,6 +27,8 @@ export function createDropbox(registration: Registration): Provider {
     connectParams: () => ({
       type: 'dropbox', parameters: { client_id: registration.dropboxKey, client_secret: registration.dropboxSecret }
     }),
+    whoIs: async (client, id, signal) =>
+      (await askService(client, id, { method: 'POST', url: 'https://api.dropboxapi.com/2/users/get_current_account' }, person, signal)).account_id,
     // The leading slash shows team folders beside the member's own folder.
     async roots(client, id) {
       const fs = `${id}:/`
