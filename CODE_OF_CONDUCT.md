@@ -1,6 +1,6 @@
 # Code of Conduct
 
-This code applies in every EasyTransfer project space: the repository, issues, pull requests, discussions, and any chat or event run for the project.
+This code applies in every Filefall project space: the repository, issues, pull requests, discussions, and any chat or event run for the project.
 
 ## What we expect
 
@@ -19,8 +19,8 @@ This code applies in every EasyTransfer project space: the repository, issues, p
 
 ## Reporting
 
-Report a problem privately to the maintainers through the contact page at groundworkrobotics.org. Reports are kept private. The maintainers may warn, remove content, or ban anyone who breaks this code, in any project space.
+Report a problem privately: open the repository's **Security** tab, choose **Report a vulnerability**, and start the title with "Conduct". Reports are kept private. The maintainers may warn, remove content, or ban anyone who breaks this code, in any project space.
 
 ## Credit
 
-This code is written for EasyTransfer, drawing on the ideas common to open-source codes of conduct such as the Contributor Covenant.
+This code is written for Filefall, drawing on the ideas common to open-source codes of conduct such as the Contributor Covenant.

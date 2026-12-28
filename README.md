@@ -1,6 +1,6 @@
-# EasyTransfer
+<img src="src/renderer/brand/landing-48.svg" width="48" height="48" alt="">
 
-EasyTransfer, a Groundwork Robotics project.
+# Filefall
 
 A Windows and Mac app that copies files and folders out of Google Drive, Dropbox, and IONOS HiDrive. Folder structure stays the same, and Google Docs, Sheets, and Slides are saved as Office files and PDFs.
 
@@ -15,7 +15,7 @@ A Windows and Mac app that copies files and folders out of Google Drive, Dropbox
 
 ## Guides
 
-- [Install EasyTransfer](docs/guides/install.md)
+- [Install Filefall](docs/guides/install.md)
 - [Connect an account](docs/guides/sign-in.md)
 - [Changelog](docs/changelog.md)
 
@@ -37,16 +37,12 @@ npm run dev
 | `npm run lint` | Lint |
 | `npm run dist` | Builds the installer for this system |
 
-Connecting to Google Drive or Dropbox needs your own app registration: see [App registrations](docs/guides/app-registration.md). The [design](docs/superpowers/specs/2026-12-27-easytransfer-design.md) and [plan](docs/superpowers/plans/2026-12-27-easytransfer-first-release.md) explain how it is built.
+Connecting to Google Drive or Dropbox needs your own app registration: see [App registrations](docs/guides/app-registration.md). The [design and plan](docs/superpowers/) explain how it is built, under its earlier name.
 
 Copying is done by [rclone](https://rclone.org), a separate MIT-licensed project.
-
-Brand: Groundwork-Brand main @ a2b0c71
 
 ## License
 
 [Apache License 2.0](LICENSE). See [NOTICE](NOTICE) for attribution. Contributions are welcome under the [DCO](CONTRIBUTING.md#sign-your-work-dco).
 
-Maintained by Eric Dean.
-
-<p align="center"><a href="https://groundworkrobotics.org"><img src="docs/assets/groundwork-mark.svg" width="28" height="28" alt="Groundwork Robotics"></a><br><sub>A GROUNDWORK ROBOTICS PROJECT</sub></p>
+<p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/maker-mark-on-dark.svg"><img src="docs/assets/maker-mark-on-light.svg" width="20" height="20" alt="" align="top"></picture> Made by Eric Dean</p>
