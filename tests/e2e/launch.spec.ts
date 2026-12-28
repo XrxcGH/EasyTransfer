@@ -9,12 +9,13 @@ test('opens a locked-down window', async () => {
   await expect(page).toHaveTitle('EasyTransfer')
   expect(await page.evaluate(() => 'require' in window || 'process' in window)).toBe(false)
   expect(await app.evaluate(() => Boolean(process.getBuiltinModule('node:sqlite')))).toBe(true)
-  // Tests never cover the screen or take the keyboard.
+  // Tests never cover the screen or take the keyboard. A Mac can move the window when it is shown, so look after that.
+  await expect.poll(() => app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]!.isVisible())).toBe(true)
   const seen = await app.evaluate(({ BrowserWindow, screen }) => {
     const [window] = BrowserWindow.getAllWindows()
     const { x, width } = window!.getBounds()
-    return window!.isFocused() || screen.getAllDisplays().some((d) => x + width > d.bounds.x && x < d.bounds.x + d.bounds.width)
+    return { focused: window!.isFocused(), onScreen: screen.getAllDisplays().some((d) => x + width > d.bounds.x && x < d.bounds.x + d.bounds.width) }
   })
-  expect(seen).toBe(false)
+  expect(seen).toEqual({ focused: false, onScreen: false })
   await app.close()
 })

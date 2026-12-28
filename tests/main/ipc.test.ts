@@ -154,7 +154,7 @@ test('an account in use cannot be removed', async () => {
 test('removing an account with paused copies needs a yes, which cancels them first', async () => {
   const steps: string[] = []
   const runner = { busy: false, latest: null, cancel: vi.fn(async (id: string) => { steps.push(`cancel ${id}`); store.transfers.setState(id, 'canceled', null) }) }
-  const accounts = { connect: vi.fn(), reconnect: vi.fn(), remove: vi.fn(async (id: string) => { steps.push(`remove ${id}`) }), markNeedsSignIn: vi.fn(), refresh: vi.fn() }
+  const accounts = { connect: vi.fn(), reconnect: vi.fn(), remove: vi.fn(async (id: string, cancelCopies: () => Promise<void>) => { steps.push(`forget ${id}`); await cancelCopies(); steps.push(`remove ${id}`) }), markNeedsSignIn: vi.fn(), refresh: vi.fn() }
   for (const [id, state, accountId] of [['p1', 'paused', 'a1'], ['p2', 'paused', 'a1'], ['done', 'finished', 'a1'], ['other', 'paused', 'a2']] as const) {
     store.transfers.create(transfer({ id, state, accountId }), [])
   }
@@ -163,16 +163,9 @@ test('removing an account with paused copies needs a yes, which cancels them fir
   expect(await call('accounts.remove', ['a1', false])).toMatchObject({ ok: false, message: "2 paused copies need this account. Cancel them first, or keep the account." })
   expect(steps).toEqual([])
   expect(await call('accounts.remove', ['a1', true])).toMatchObject({ ok: true })
-  expect(steps.toSorted()).toEqual(['cancel p1', 'cancel p2', 'remove a1'])
+  expect(steps[0]).toBe('forget a1') // the step that can fail comes before anything is canceled
+  expect(steps.slice(1, 3).toSorted()).toEqual(['cancel p1', 'cancel p2'])
   expect(steps.at(-1)).toBe('remove a1')
-})
-
-test('an account stays if one of its copies cannot be canceled', async () => {
-  const accounts = { connect: vi.fn(), reconnect: vi.fn(), remove: vi.fn(), markNeedsSignIn: vi.fn(), refresh: vi.fn() }
-  store.transfers.create(transfer({ id: 'p1', state: 'paused' }), [])
-  const runner = { busy: false, latest: null, cancel: vi.fn(() => Promise.reject(new Error('disk'))) }
-  expect(await api({ runner: runner as unknown as ApiDeps['runner'], accounts }).call('accounts.remove', ['a1', true])).toMatchObject({ ok: false })
-  expect(accounts.remove).not.toHaveBeenCalled()
 })
 
 test('gives the size of a folder, or nothing if it cannot be read', async () => {

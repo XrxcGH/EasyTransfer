@@ -10,7 +10,8 @@ import { rawText, UserError } from './user-error'
 export interface Accounts {
   connect(service: ServiceId, label: string, signal: AbortSignal): Promise<Account>
   reconnect(id: string, signal: AbortSignal): Promise<Account>
-  remove(id: string): Promise<void>
+  /** Cancels the account's copies only once its sign-in is gone, because that is the step that can fail. */
+  remove(id: string, cancelCopies: () => Promise<void>): Promise<void>
   markNeedsSignIn(id: string): void
   /** Marks accounts whose saved sign-in has gone missing. */
   refresh(): Promise<void>
@@ -122,7 +123,7 @@ export function createAccounts(options: { client: () => EngineClient; store: Sto
       try {
         const owner = await signInAs(trial, provider, signal)
         if (!owner || !account.owner) {
-          throw new UserError(`${APP_NAME} couldn't check that this is the same ${provider.displayName} account, so nothing was changed. Try again, or connect it as a new account.`)
+          throw new UserError(`${APP_NAME} couldn't check that this is the same ${provider.displayName} account, so nothing was changed. Try again, or connect it as a new account. Its paused copies can't move to the new account.`)
         }
         if (owner !== account.owner) {
           throw new UserError(`You signed in to a different ${provider.displayName} account, so nothing was changed. To use it too, connect it as a new account. ` +
@@ -147,8 +148,12 @@ export function createAccounts(options: { client: () => EngineClient; store: Sto
       store.accounts.save(updated)
       return updated
     },
-    async remove(id) {
+    async remove(id, cancelCopies) {
       await forget(id)
+      try { await cancelCopies() } catch (e) {
+        store.accounts.save({ ...find(id), status: 'needsSignIn' })
+        throw e
+      }
       store.accounts.remove(id)
     },
     markNeedsSignIn(id) {

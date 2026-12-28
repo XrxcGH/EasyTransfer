@@ -161,9 +161,11 @@ export function createApi(deps: ApiDeps): { dispatch(method: string, args: unkno
       if (paused.length > 0 && !cancelPaused) {
         throw new UserError(`${paused.length === 1 ? '1 paused copy needs' : `${paused.length} paused copies need`} this account. Cancel ${paused.length === 1 ? 'it' : 'them'} first, or keep the account.`)
       }
-      for (const t of paused) await runner.cancel(t.id)
-      if (latest?.accountId === id) latest = null
-      return accounts.remove(id)
+      await deps.reviveEngine?.()
+      return accounts.remove(id, async () => {
+        if (latest?.accountId === id) latest = null
+        for (const t of pausedFor(id)) await runner.cancel(t.id)
+      })
     }),
     'browse.roots': on([text], (id) => using(id, () => accountOf(id).provider.roots(client(), id))),
     'browse.list': on([text, entrySchema], (id, folder) => {

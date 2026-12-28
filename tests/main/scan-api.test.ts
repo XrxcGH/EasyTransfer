@@ -22,7 +22,7 @@ function setUp(over: Partial<ApiDeps> = {}) {
   const onFound = vi.fn()
   const api = createApi({
     store, client: () => fakeClient(() => ({})), runner: {} as never, platform: 'win32', providers: { drive: provider, dropbox: provider },
-    accounts: { connect: vi.fn(), reconnect: vi.fn(), remove: vi.fn(async () => {}), markNeedsSignIn: vi.fn(), refresh: vi.fn() },
+    accounts: { connect: vi.fn(), reconnect: vi.fn(), remove: vi.fn(async (_id: string, cancelCopies: () => Promise<void>) => { await cancelCopies() }), markNeedsSignIn: vi.fn(), refresh: vi.fn() },
     chooseFolder: async () => dest, chooseSaveFile: async (name) => join(dest, name), openPath: async () => {}, openExternal: async () => {}, onFound, setTheme: () => {}, ...over
   })
   const call = async <T>(method: string, ...args: unknown[]): Promise<T> => {

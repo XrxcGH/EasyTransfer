@@ -48,7 +48,8 @@ function createWindow(): BrowserWindow {
       preload: join(import.meta.dirname, '../preload/index.cjs'),
       contextIsolation: true, sandbox: true, nodeIntegration: false, backgroundThrottling: !inBackground
     },
-    ...(inBackground && { x: -20_000, y: 0, focusable: false, skipTaskbar: true })
+    // Without the last option, a Mac moves the window back onto the screen.
+    ...(inBackground && { x: -20_000, y: 0, focusable: false, skipTaskbar: true, enableLargerThanScreen: true })
   })
   created.once('ready-to-show', () => { if (inBackground) created.showInactive(); else created.show() })
   // The window only ever shows the app's own page.
