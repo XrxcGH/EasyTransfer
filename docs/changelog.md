@@ -10,6 +10,8 @@ What changed in each version of EasyTransfer.
 - **Scan sizes**: before copying, see folder sizes, the largest files, types of files, possible duplicates, and a map of what takes the space. Export the scan as a CSV file.
 - **Leave out**: skip files by name or type. They are listed as left out in the review and the report.
 - **Accounts**: signing in again with a different account is refused, and removing an account warns about its paused copies.
+- **Settings**: see your accounts and change them.
 - **Pause and resume**: a copy carries on after a lost connection, a restart, or a full disk.
+- **Retry failed**: the report updates as soon as a retry finishes.
 - **Report**: every item is copied or listed with a reason, and you can export the list as a CSV file.
 - **Appearance**: choose the Iris or Graphite theme, in Dark or Light mode.

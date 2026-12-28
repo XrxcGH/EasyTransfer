@@ -95,7 +95,7 @@ export function App({ api }: { api: Api }) {
         {screen.name === 'transfer' && <Transfer key={screen.id} api={api} id={screen.id} again={again} />}
         {screen.name === 'history' && <History api={api} again={again} onOpen={open} />}
         <Kept shown={screen.name === 'accounts'}><Accounts api={api} shown={screen.name === 'accounts'} /></Kept>
-        {screen.name === 'settings' && <Settings api={api} />}
+        {screen.name === 'settings' && <Settings api={api} onAccounts={() => { setScreen({ name: 'accounts' }) }} />}
       </main>
       </div>
       <footer className="statusbar">
