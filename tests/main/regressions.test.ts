@@ -289,7 +289,8 @@ test('a copy waiting for the internet carries on after a different copy finishes
     await r.start('other')
     while (r.busy) await new Promise((next) => setImmediate(next))
     await vi.advanceTimersByTimeAsync(11_000)
-    for (let n = 0; n < 200 && (r.busy || store.transfers.get('waiting').state !== 'finished'); n++) await new Promise((next) => setImmediate(next))
+    const giveUp = performance.now() + limit(3000) // by the clock, because a slow disk can take any number of turns
+    while (performance.now() < giveUp && (r.busy || store.transfers.get('waiting').state !== 'finished')) await new Promise((next) => setImmediate(next))
     expect(store.transfers.get('waiting').state).toBe('finished')
   } finally { vi.useRealTimers() }
 })
