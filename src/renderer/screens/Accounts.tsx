@@ -7,7 +7,7 @@ import { ProblemNote } from '../components/ProblemNote'
 import { SigningIn } from '../components/Waiting'
 import { useTask } from '../use-task'
 
-export function Accounts({ api, shown = true }: { api: Api; shown?: boolean }) {
+export function Accounts({ api, shown = true, onChanged }: { api: Api; shown?: boolean; onChanged?(): void }) {
   const [services, setServices] = useState<ServiceInfo[]>([])
   const [accounts, setAccounts] = useState<Account[]>([])
   const [label, setLabel] = useState('')
@@ -15,7 +15,7 @@ export function Accounts({ api, shown = true }: { api: Api; shown?: boolean }) {
   const [signingIn, setSigningIn] = useState(false)
   const { busy, problem, run } = useTask()
 
-  const refresh = async (): Promise<void> => { setAccounts(await api.accounts.list()) }
+  const refresh = async (): Promise<void> => { setAccounts(await api.accounts.list()); onChanged?.() }
   useEffect(() => { void run(async () => { setServices(await api.accounts.services()) }) }, [])
   useEffect(() => { if (shown) void refresh().catch(() => {}) }, [shown])
   const signIn = (work: () => Promise<unknown>) => run(async () => {

@@ -8,10 +8,11 @@ import { ProblemNote } from '../components/ProblemNote'
 import { applyTheme, savedTheme, type Look } from '../theme'
 import { useTask } from '../use-task'
 
-export function Settings({ api, onAccounts }: { api: Api; onAccounts(): void }) {
+/** The number goes up when the accounts change, because a sign-in can finish while this is open. */
+export function Settings({ api, changes, onAccounts }: { api: Api; changes: number; onAccounts(): void }) {
   const [accounts, setAccounts] = useState<Account[] | null>(null)
   const { problem, run } = useTask()
-  useEffect(() => { void run(async () => { setAccounts(await api.accounts.list()) }) }, [])
+  useEffect(() => { void run(async () => { setAccounts(await api.accounts.list()) }) }, [changes])
   const [look, setLook] = useState(savedTheme)
   const change = (next: Look): void => { setLook(next); applyTheme(next, api) }
   const choice = (group: string, label: string, chosen: boolean, next: Look) =>
@@ -25,7 +26,7 @@ export function Settings({ api, onAccounts }: { api: Api; onAccounts(): void }) 
         <h2 className="card-head">Accounts</h2>
         <div className="card-body">
           {accounts.length === 0 ? <p>No account is connected yet.</p>
-            : <ul className="facts">{accounts.map((a) => <li key={a.id}>{a.label}</li>)}</ul>}
+            : <ul className="facts">{accounts.map((a) => <li key={a.id}>{a.label}{a.status === 'needsSignIn' && ' (sign in again)'}</li>)}</ul>}
           <button onClick={onAccounts}>{accounts.length === 0 ? 'Connect an account' : 'Change accounts'}</button>
         </div>
       </section>}

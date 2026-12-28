@@ -24,6 +24,8 @@ export function App({ api }: { api: Api }) {
   const [ready, setReady] = useState<PlanResult | null>(null)
   /** Goes up when a copy starts, so the next one begins with nothing chosen. */
   const [round, setRound] = useState(0)
+  const [accountChanges, setAccountChanges] = useState(0)
+  const accountsChanged = useCallback(() => { setAccountChanges((n) => n + 1) }, [])
   const { busy, problem, run, clear } = useTask()
   const [againId, setAgainId] = useState<string | null>(null)
   const [found, setFound] = useState(0)
@@ -94,8 +96,8 @@ export function App({ api }: { api: Api }) {
         {screen.name === 'review' && <Review key={screen.plan.transferId} api={api} plan={screen.plan} onStart={(id) => { setRound(round + 1); open(id) }} onBack={() => { setScreen({ name: 'choose' }) }} />}
         {screen.name === 'transfer' && <Transfer key={screen.id} api={api} id={screen.id} again={again} />}
         {screen.name === 'history' && <History api={api} again={again} onOpen={open} />}
-        <Kept shown={screen.name === 'accounts'}><Accounts api={api} shown={screen.name === 'accounts'} /></Kept>
-        {screen.name === 'settings' && <Settings api={api} onAccounts={() => { setScreen({ name: 'accounts' }) }} />}
+        <Kept shown={screen.name === 'accounts'}><Accounts api={api} shown={screen.name === 'accounts'} onChanged={accountsChanged} /></Kept>
+        {screen.name === 'settings' && <Settings api={api} changes={accountChanges} onAccounts={() => { setScreen({ name: 'accounts' }) }} />}
       </main>
       </div>
       <footer className="statusbar">

@@ -200,6 +200,7 @@ export class TransferRunner {
 
   private async run(active: Active): Promise<void> {
     const { store } = this.options
+    void this.report(active) // so that the screen knows the size before anything is copied
     const reporter = setInterval(() => void this.report(active), REPORT_MS)
     const queue = store.transfers.pending(active.id)[Symbol.iterator]()
     const worker = async (): Promise<void> => {

@@ -1,6 +1,7 @@
 # Connect an account
 
-1. In EasyTransfer, open **Accounts**, or **Settings > Connect an account**, and choose Google Drive, Dropbox, or IONOS HiDrive.
+1. In EasyTransfer, open **Accounts** and choose Google Drive, Dropbox, or IONOS HiDrive.
+   You can also get there from **Settings**.
 2. Your web browser opens. Sign in there. EasyTransfer never sees your password.
 3. Allow access, then return to EasyTransfer.
 
