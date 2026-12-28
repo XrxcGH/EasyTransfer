@@ -1,4 +1,5 @@
 import { access, mkdir } from 'node:fs/promises'
+import { setImmediate as breathe } from 'node:timers/promises'
 import { z } from 'zod'
 import type { Account, PauseReason, PlannedItem, Progress, Transfer, TransferState } from '../../shared/types'
 import { EngineError, type EngineClient } from '../engine/client'
@@ -8,6 +9,8 @@ import type { Store } from '../store'
 import { rawText, UserError } from '../user-error'
 import { copyItem, progressGroup, TransferPaused } from './copy-item'
 import { classify, friendlyMessage } from './errors'
+import { foldersOf, removeLeftovers } from './leftovers'
+import { wait, WAITS_MS } from './waits'
 
 export interface RunnerOptions {
   store: Store
@@ -22,7 +25,6 @@ export interface RunnerOptions {
 }
 
 const AT_ONCE = 4
-const WAITS_MS = [1000, 2000, 4000, 8000, 16_000]
 const REPORT_MS = 500
 const ONLINE_CHECK_MS = 10_000
 const SPEED_WINDOW_MS = 10_000
@@ -37,12 +39,16 @@ interface Active {
   /** Set when something asks the transfer to stop early. */
   ending: { state: TransferState; reason: PauseReason | null } | null
   inFlight: Map<string, PlannedItem>
+  /** Folders where the engine was writing when it stopped. */
+  cutOff: Set<string>
   bytesDone: number
   bytesKnown: number
   samples: { at: number; bytes: number }[]
   done: Promise<void>
 }
 
+/** Tells one transfer's temporary files from another's. */
+const tagOf = (id: string): string => id.slice(0, 8)
 const sizeOf = (item: PlannedItem): number => (item.state === 'skipped' ? 0 : item.entry.size ?? 0)
 
 export class TransferRunner {
@@ -77,10 +83,11 @@ export class TransferRunner {
         this.settle(id, 'paused', 'destinationMissing')
         return
       }
+      if (transfer.state !== 'planned') await this.cleanUp(transfer)
       store.transfers.setState(id, 'running', null)
       const active: Active = {
-        id, tag: id.slice(0, 8), account, provider: this.options.provider(account), transfer, stop: new AbortController(), ending: null,
-        inFlight: new Map(), ...this.sizes(id), samples: [], done: Promise.resolve()
+        id, tag: tagOf(id), account, provider: this.options.provider(account), transfer, stop: new AbortController(), ending: null,
+        inFlight: new Map(), cutOff: new Set(), ...store.transfers.sizes(id), samples: [], done: Promise.resolve()
       }
       this.active = active
       this.options.keepAwake(true)
@@ -88,6 +95,12 @@ export class TransferRunner {
     } finally {
       this.starting = false
     }
+  }
+
+  /** Carries on with a copy that was waiting for the internet when the app last closed. */
+  resumeWhenOnline(): void {
+    const waiting = this.options.store.transfers.list().find((t) => t.state === 'paused' && t.pauseReason === 'offline')
+    if (waiting) this.waitForInternet(waiting.id)
   }
 
   resume(id: string): Promise<void> { return this.start(id) }
@@ -106,18 +119,22 @@ export class TransferRunner {
     if (active?.id === id) {
       this.end(active, 'canceled', null)
       await active.done
-    } else if (['planned', 'paused'].includes(this.options.store.transfers.get(id).state)) {
-      this.settle(id, 'canceled', null)
+      return
     }
+    const transfer = this.options.store.transfers.get(id)
+    if (transfer.state !== 'planned' && transfer.state !== 'paused') return
+    this.settle(id, 'canceled', null)
+    await this.cleanUp(transfer)
   }
 
   async retryFailed(id: string): Promise<void> {
     if (this.busy) throw new UserError('Another copy is already running.')
     const { transfers, together } = this.options.store
+    // A folder that couldn't be opened has nothing planned, so it has to be scanned again.
+    const failed = transfers.items(id, { offset: 0, limit: Number.MAX_SAFE_INTEGER, state: 'failed' }).filter((i) => i.outputs.length > 0)
+    if (failed.length === 0) throw new UserError("Folders that couldn't be opened have to be looked through again. Use Copy again.")
     together(() => {
-      const failed = transfers.items(id, { offset: 0, limit: Number.MAX_SAFE_INTEGER, state: 'failed' })
       for (const item of failed) {
-        if (item.outputs.length === 0) continue // a folder that couldn't be opened has to be scanned again
         transfers.saveItem(id, {
           ...item, state: 'pending', details: [],
           outputs: item.outputs.map((o) => (o.state === 'failed' ? { ...o, state: 'pending', error: null } : o))
@@ -127,16 +144,15 @@ export class TransferRunner {
     await this.start(id)
   }
 
-  private sizes(id: string): { bytesDone: number; bytesKnown: number } {
-    let [bytesDone, bytesKnown] = [0, 0]
-    for (let offset = 0; ; offset += 5000) {
-      const page = this.options.store.transfers.items(id, { offset, limit: 5000 })
-      for (const item of page) {
-        bytesKnown += sizeOf(item)
-        if (item.state === 'copied') bytesDone += sizeOf(item)
-      }
-      if (page.length < 5000) return { bytesDone, bytesKnown }
+  /** Removes the temporary files that a crash left behind. */
+  private async cleanUp({ id, destRoot }: Transfer): Promise<void> {
+    const folders = new Set<string>()
+    let seen = 0
+    for (const item of this.options.store.transfers.pending(id)) {
+      for (const folder of foldersOf(item)) folders.add(folder)
+      if (++seen % 500 === 0) await breathe() // so that a long list doesn't hold up the window
     }
+    await removeLeftovers(destRoot, tagOf(id), folders)
   }
 
   private end(active: Active, state: TransferState, reason: PauseReason | null): void {
@@ -150,23 +166,26 @@ export class TransferRunner {
     const reporter = setInterval(() => void this.report(active), REPORT_MS)
     const queue = store.transfers.pending(active.id)[Symbol.iterator]()
     const worker = async (): Promise<void> => {
-      while (!active.stop.signal.aborted) {
-        const next = queue.next()
-        if (next.done) return
-        await this.process(active, next.value)
+      try {
+        while (!active.stop.signal.aborted) {
+          const next = queue.next()
+          if (next.done) return
+          await this.process(active, next.value)
+        }
+      } catch (e) {
+        // Not caught further out, so that every worker has stopped before the transfer does.
+        console.error('Transfer stopped:', rawText(e))
+        const verdict = classify(e)
+        this.end(active, 'paused', verdict.kind === 'pause' ? verdict.reason : 'engineStopped')
       }
     }
-    try {
-      await Promise.all(Array.from({ length: AT_ONCE }, worker))
-    } catch (e) {
-      console.error('Transfer stopped:', rawText(e))
-      this.end(active, 'paused', 'engineStopped')
-    }
+    await Promise.all(Array.from({ length: AT_ONCE }, worker))
+    await removeLeftovers(active.transfer.destRoot, active.tag, active.cutOff)
     clearInterval(reporter)
     this.active = null
     this.options.keepAwake(false)
     const { state, reason } = active.ending ?? { state: 'finished' as const, reason: null }
-    this.settle(active.id, state, reason, active)
+    try { this.settle(active.id, state, reason, active) } catch (e) { console.error('Could not save how the transfer ended:', rawText(e)) }
     if (reason === 'signIn') this.options.onSignInNeeded(active.account.id)
     if (reason === 'offline') this.waitForInternet(active.id)
   }
@@ -199,19 +218,21 @@ export class TransferRunner {
           const verdict = classify(e)
           if (verdict.kind === 'pause') { this.end(active, 'paused', verdict.reason); break }
           if (e instanceof EngineError && e.status === 0) {
+            for (const folder of foldersOf(latest)) active.cutOff.add(folder)
             try { await this.options.reviveEngine() } catch { this.end(active, 'paused', 'engineStopped'); break }
           }
-          const wait = WAITS_MS[attempt]
-          if (verdict.kind === 'item' || (wait === undefined && !verdict.network)) {
-            latest = { ...latest, state: 'failed', notes: [...latest.notes, friendlyMessage(e)], details: [rawText(e)] }
+          const ms = WAITS_MS[attempt]
+          if (verdict.kind === 'item' || (ms === undefined && !verdict.network)) {
+            const error = friendlyMessage(e)
+            latest = {
+              ...latest, state: 'failed', details: [rawText(e)],
+              outputs: latest.outputs.map((o) => (o.state === 'copied' || o.state === 'skipped' ? o : { ...o, state: 'failed', error }))
+            }
             store.transfers.saveItem(active.id, latest)
             return
           }
-          if (wait === undefined) { this.end(active, 'paused', 'offline'); break }
-          await new Promise<void>((next) => {
-            const timer = setTimeout(next, wait)
-            signal.addEventListener('abort', () => { clearTimeout(timer); next() }, { once: true })
-          })
+          if (ms === undefined) { this.end(active, 'paused', 'offline'); break }
+          await wait(ms, signal)
           if (signal.aborted) break
         }
       }
@@ -240,11 +261,13 @@ export class TransferRunner {
   }
 
   private settle(id: string, state: TransferState, pauseReason: PauseReason | null, active?: Active): void {
-    this.options.store.transfers.setState(id, state, pauseReason)
-    this.emit({
-      transferId: id, state, pauseReason, counts: this.options.store.transfers.counts(id),
-      bytesDone: active?.bytesDone ?? 0, bytesKnown: active?.bytesKnown ?? 0, bytesPerSecond: 0, current: []
-    })
+    // The screen has to hear that the copy stopped, even if that can't be saved.
+    try { this.options.store.transfers.setState(id, state, pauseReason) } finally {
+      this.emit({
+        transferId: id, state, pauseReason, counts: this.options.store.transfers.counts(id),
+        bytesDone: active?.bytesDone ?? 0, bytesKnown: active?.bytesKnown ?? 0, bytesPerSecond: 0, current: []
+      })
+    }
   }
 
   private emit(progress: Progress): void {

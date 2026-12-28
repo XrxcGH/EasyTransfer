@@ -22,7 +22,7 @@ function toEntry(item: Listed, parentFs: string): SourceEntry {
   const id = item.ID?.split('\t')[0] ?? ''
   const google = item.MimeType.startsWith(GOOGLE)
   return {
-    key: id, name: item.Name,
+    key: item.ID ?? '', name: item.Name,
     kind: item.IsDir ? 'folder' : !google ? 'file' : EXPORTS[item.MimeType] ? 'googleDoc' : 'unsupported',
     location: item.IsDir ? { fs: folderFs(parentFs, id), remote: '', id } : { fs: `${account(parentFs)}:`, remote: item.Path, id },
     size: item.IsDir || google || item.Size < 0 ? null : item.Size,

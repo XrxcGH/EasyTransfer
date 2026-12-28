@@ -17,7 +17,7 @@ test('review says what will happen and what is not copied', async () => {
   expect(text).toContain('3 files')
   expect(text).toMatch(/5 MB.*estimate/)
   expect(text).toContain('Sharing settings, comments, and version history are not copied.')
-  expect(await screen.findByText(/2 Google files will be converted/)).toBeTruthy()
+  expect(await screen.findByText(/2 online documents will be converted/)).toBeTruthy()
   expect(screen.getByText(/1 item can't be copied/)).toBeTruthy()
 })
 

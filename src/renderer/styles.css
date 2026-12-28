@@ -22,7 +22,10 @@ h2 { font-size: var(--t-h2); }
 .page { display: flex; flex: 1; flex-direction: column; gap: var(--space-4); min-width: 0; padding: var(--page-pad); overflow: auto; }
 .page > * { flex-shrink: 0; }
 .page > * { width: 100%; max-width: 1080px; }
-.page > p { max-width: 72ch; }
+.page > p, .kept > p { max-width: 72ch; }
+.page > .kept { display: flex; flex: 1; flex-direction: column; gap: var(--space-4); }
+.page > .kept:has(> .choose) { min-height: 0; }
+.page > .kept[hidden] { display: none; }
 .statusbar { display: flex; flex: none; justify-content: space-between; align-items: center; height: var(--status-h); padding: 0 var(--space-4); border-top: 1px solid var(--border); background: var(--bg-2); color: var(--text-2); font-size: var(--t-hint); }
 
 /* Controls */

@@ -5,11 +5,13 @@ import { rawText, UserError } from '../user-error'
 
 export type Verdict = { kind: 'retry'; network: boolean } | { kind: 'item' } | { kind: 'pause'; reason: PauseReason }
 
-const SIGN_IN = /invalid_grant|expired_access_token|invalid_access_token|token expired|fetch token|empty token found|no refresh token|refresh token is|authError|invalid_token/i
-const DISK_FULL = /not enough space on the disk|no space left on device|ENOSPC|disk quota exceeded/i
+const SIGN_IN = /invalid_grant|expired_access_token|invalid_access_token|token expired|empty token found|no refresh token|refresh token is|authError|invalid_token/i
+/** The engine says this for every failed renewal, so the cause decides first. */
+const RENEWAL = /fetch token/i
+const DISK_FULL = /not enough space on the disk|no space left on device|ENOSPC|disk is full|disk quota exceeded/i
 const DAILY = /dailyLimitExceeded|daily limit exceeded/i
-const NETWORK = /no such host|network is (unreachable|down)|dial tcp|connection (refused|reset|was forcibly closed|abort)|i\/o timeout|TLS handshake|unexpected EOF|Client\.Timeout|deadline exceeded|no route to host|server misbehaving/i
-const BUSY = /rateLimitExceeded|too_many_(requests|write_operations)|Error (429|50[0234])\b|HTTP (error )?(429|50[0234])\b|backendError|internalError/i
+const NETWORK = /no such host|network is (unreachable|down)|dial tcp|connection (refused|reset|was forcibly closed|abort)|i\/o timeout|TLS handshake|unexpected EOF|: EOF\b|Client\.Timeout|deadline exceeded|no route to host|server misbehaving/i
+const BUSY = /rateLimitExceeded|too_many_(requests|write_operations)|Error (429|50[0234])\b|HTTP (error )?(429|50[0234])\b|fetch token: (429|50[0234])\b|backendError|internalError/i
 
 /** File names can contain anything, so quoted text is ignored. */
 const textOf = (e: unknown): string => rawText(e).replace(/"(?!https?:)[^"]*"/g, '""')
@@ -23,6 +25,7 @@ export function classify(e: unknown): Verdict {
   if (DAILY.test(text)) return { kind: 'pause', reason: 'dailyLimit' }
   if (NETWORK.test(text)) return { kind: 'retry', network: true }
   if (BUSY.test(text)) return { kind: 'retry', network: false }
+  if (RENEWAL.test(text)) return { kind: 'pause', reason: 'signIn' }
   return { kind: 'item' }
 }
 
@@ -36,11 +39,11 @@ const MESSAGES: [RegExp, string][] = [
   [/access is denied|permission denied|EACCES|EPERM|used by another process/i, "Your computer didn't allow the file to be saved. Check that it isn't open and that you can write to the folder."]
 ]
 
-export function friendlyMessage(e: unknown): string {
+export function friendlyMessage(e: unknown, otherwise = "It couldn't be copied."): string {
   if (e instanceof UserError) return e.message
   const verdict = classify(e)
   if (verdict.kind === 'pause') return PAUSED[verdict.reason]
-  if (verdict.kind === 'retry') return verdict.network ? PAUSED.offline : 'The service was too busy. Try again later.'
+  if (verdict.kind === 'retry') return verdict.network ? 'There is no internet connection. Try again when it returns.' : 'The service was too busy. Try again later.'
   const text = textOf(e)
-  return MESSAGES.find(([pattern]) => pattern.test(text))?.[1] ?? "It couldn't be copied."
+  return MESSAGES.find(([pattern]) => pattern.test(text))?.[1] ?? otherwise
 }

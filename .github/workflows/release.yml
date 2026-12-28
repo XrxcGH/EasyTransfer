@@ -18,21 +18,22 @@ jobs:
       matrix:
         include:
           - { os: windows-latest, name: Windows, rclone: win32-x64 }
-          - { os: macos-latest, name: Mac, rclone: darwin-arm64 darwin-x64 }
+          - { os: macos-15-intel, name: Mac, rclone: darwin-arm64 darwin-x64 }
     runs-on: ${{ matrix.os }}
     timeout-minutes: 30
     defaults:
       run:
         shell: bash
     env:
-      EASYTRANSFER_GOOGLE_CLIENT_ID: ${{ secrets.EASYTRANSFER_GOOGLE_CLIENT_ID }}
-      EASYTRANSFER_GOOGLE_CLIENT_SECRET: ${{ secrets.EASYTRANSFER_GOOGLE_CLIENT_SECRET }}
-      EASYTRANSFER_DROPBOX_APP_KEY: ${{ secrets.EASYTRANSFER_DROPBOX_APP_KEY }}
-      EASYTRANSFER_DROPBOX_APP_SECRET: ${{ secrets.EASYTRANSFER_DROPBOX_APP_SECRET }}
       CSC_IDENTITY_AUTO_DISCOVERY: 'false'
     steps:
       - uses: actions/checkout@v4
       - name: Check the tag and the app registrations
+        env:
+          EASYTRANSFER_GOOGLE_CLIENT_ID: ${{ secrets.EASYTRANSFER_GOOGLE_CLIENT_ID }}
+          EASYTRANSFER_GOOGLE_CLIENT_SECRET: ${{ secrets.EASYTRANSFER_GOOGLE_CLIENT_SECRET }}
+          EASYTRANSFER_DROPBOX_APP_KEY: ${{ secrets.EASYTRANSFER_DROPBOX_APP_KEY }}
+          EASYTRANSFER_DROPBOX_APP_SECRET: ${{ secrets.EASYTRANSFER_DROPBOX_APP_SECRET }}
         run: |
           version="$(node -p "require('./package.json').version")"
           [ "v$version" = "$GITHUB_REF_NAME" ] || { echo "::error::Tag $GITHUB_REF_NAME does not match version $version"; exit 1; }
@@ -48,6 +49,11 @@ jobs:
       - run: npm run typecheck
       - run: npm test
       - run: npm run dist
+        env:
+          EASYTRANSFER_GOOGLE_CLIENT_ID: ${{ secrets.EASYTRANSFER_GOOGLE_CLIENT_ID }}
+          EASYTRANSFER_GOOGLE_CLIENT_SECRET: ${{ secrets.EASYTRANSFER_GOOGLE_CLIENT_SECRET }}
+          EASYTRANSFER_DROPBOX_APP_KEY: ${{ secrets.EASYTRANSFER_DROPBOX_APP_KEY }}
+          EASYTRANSFER_DROPBOX_APP_SECRET: ${{ secrets.EASYTRANSFER_DROPBOX_APP_SECRET }}
       - run: node scripts/smoke.mjs
       - uses: actions/upload-artifact@v4
         with:

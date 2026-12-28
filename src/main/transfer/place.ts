@@ -6,7 +6,7 @@ const code = (e: unknown): string | undefined => (e as NodeJS.ErrnoException).co
 export async function place(tempFile: string, finalFile: string): Promise<'placed' | 'nameTaken'> {
   try {
     await fs.link(tempFile, finalFile) // fails if the name exists
-    await fs.rm(tempFile)
+    await fs.rm(tempFile, { force: true }).catch(() => {}) // the finished file is in place either way
     return 'placed'
   } catch (e) {
     if (code(e) === 'EEXIST') return 'nameTaken'

@@ -1,6 +1,6 @@
 import { resolve } from 'node:path'
-import { DatabaseSync } from 'node:sqlite'
-import type { Account, Format, ItemState, PauseReason, PlannedItem, ServiceId, Transfer, TransferState } from '../shared/types'
+import { DatabaseSync, type StatementSync } from 'node:sqlite'
+import type { Account, CheckResult, Format, ItemState, PauseReason, PlannedItem, ReportSummary, ServiceId, Transfer, TransferState } from '../shared/types'
 
 export interface CopyRecord {
   service: ServiceId
@@ -21,7 +21,12 @@ export interface Store {
     setState(id: string, state: TransferState, reason: PauseReason | null): void
     saveItem(id: string, item: PlannedItem): void
     items(id: string, page: { offset: number; limit: number; state?: ItemState }): PlannedItem[]
+    /** Every item in order. Reads a page at a time, and stays fast however many there are. */
+    every(id: string): Iterable<PlannedItem>
     counts(id: string): Record<ItemState, number>
+    sizes(id: string): { bytesDone: number; bytesKnown: number }
+    /** Totals over the copied items. */
+    copied(id: string): Omit<ReportSummary, 'counts'>
     pending(id: string): Iterable<PlannedItem>
     /** Removes plans that were reviewed but never started. */
     removeDrafts(): void
@@ -82,6 +87,13 @@ export function openStore(file: string): Store {
     saveItem: db.prepare('UPDATE items SET state = ?, json = ? WHERE transfer = ? AND id = ?'),
     items: db.prepare('SELECT json FROM items WHERE transfer = ? ORDER BY seq LIMIT ? OFFSET ?'),
     itemsIn: db.prepare('SELECT json FROM items WHERE transfer = ? AND state = ? ORDER BY seq LIMIT ? OFFSET ?'),
+    every: db.prepare('SELECT seq, json FROM items WHERE transfer = ? AND seq > ? ORDER BY seq LIMIT 200'),
+    sizes: db.prepare(`SELECT TOTAL(CASE state WHEN 'copied' THEN size END) AS done, TOTAL(CASE WHEN state <> 'skipped' THEN size END) AS known
+      FROM (SELECT state, json_extract(json, '$.entry.size') AS size FROM items WHERE transfer = ?)`),
+    copied: db.prepare(`SELECT TOTAL(json_extract(json, '$.entry.size')) AS bytes, TOTAL(json_extract(json, '$.outputs[0].format') <> 'original') AS converted,
+      TOTAL(json_extract(json, '$.notes') LIKE '%"Saved as%') AS renamed FROM items WHERE transfer = ? AND state = 'copied'`),
+    checks: db.prepare(`SELECT json_extract(o.value, '$.check') AS result, COUNT(*) AS n FROM items, json_each(items.json, '$.outputs') AS o
+      WHERE transfer = ? AND state = 'copied' GROUP BY result`),
     counts: db.prepare('SELECT state, COUNT(*) AS n FROM items WHERE transfer = ? GROUP BY state'),
     dropDraftItems: db.prepare("DELETE FROM items WHERE transfer IN (SELECT id FROM transfers WHERE state = 'planned')"),
     dropDrafts: db.prepare("DELETE FROM transfers WHERE state = 'planned'"),
@@ -89,6 +101,14 @@ export function openStore(file: string): Store {
     records: db.prepare('SELECT json FROM records WHERE dest = ? AND service = ? AND item = ? ORDER BY seq DESC'),
     anyRecord: db.prepare('SELECT 1 FROM records WHERE dest = ? LIMIT 1'),
     addRecord: db.prepare('INSERT INTO records (dest, service, item, json) VALUES (?, ?, ?, ?)')
+  }
+
+  function* pages(query: StatementSync, id: string): Iterable<PlannedItem> {
+    for (let after = -1; ;) {
+      const rows = query.all(id, after) as { seq: number; json: string }[]
+      if (rows.length === 0) return
+      for (const row of rows) { after = row.seq; yield parse<PlannedItem>(row) }
+    }
   }
 
   const store: Store = {
@@ -121,14 +141,19 @@ export function openStore(file: string): Store {
         for (const row of q.counts.all(id) as { state: ItemState; n: number }[]) counts[row.state] = row.n
         return counts
       },
+      every: (id) => pages(q.every, id),
+      sizes(id) {
+        const { done, known } = q.sizes.get(id) as { done: number; known: number }
+        return { bytesDone: done, bytesKnown: known }
+      },
+      copied(id) {
+        const checks: Record<CheckResult, number> = { verified: 0, sizeMatched: 0, exported: 0 }
+        for (const { result, n } of q.checks.all(id) as { result: CheckResult | null; n: number }[]) if (result) checks[result] = n
+        const { bytes, converted, renamed } = q.copied.get(id) as { bytes: number; converted: number; renamed: number }
+        return { bytes, converted, renamed, checks }
+      },
       removeDrafts() { together(() => { q.dropDraftItems.run(); q.dropDrafts.run() }) },
-      *pending(id) {
-        for (let after = -1; ;) {
-          const rows = q.pending.all(id, after) as { seq: number; json: string }[]
-          if (rows.length === 0) return
-          for (const row of rows) { after = row.seq; yield parse<PlannedItem>(row) }
-        }
-      }
+      pending: (id) => pages(q.pending, id)
     },
     records: {
       find: (dest, service, key) => q.records.all(destKey(dest), service, key).map((r) => parse<CopyRecord>(r)),

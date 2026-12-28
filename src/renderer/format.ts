@@ -1,7 +1,7 @@
 const UNITS = ['KB', 'MB', 'GB', 'TB']
 
 export function bytes(n: number): string {
-  if (n < 1000) return `${Math.round(n)} bytes`
+  if (n < 1000) return count(Math.round(n), 'byte')
   let [value, unit] = [n / 1000, 0]
   while (value >= 999.5 && unit < UNITS.length - 1) { value /= 1000; unit++ }
   return `${value < 10 ? Number(value.toFixed(1)) : Math.round(value)} ${UNITS[unit]}`

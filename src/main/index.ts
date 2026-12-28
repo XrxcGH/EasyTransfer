@@ -105,7 +105,7 @@ async function start(): Promise<void> {
   runner.on('progress', (p) => { send('progress', p) })
 
   const api = createApi({
-    store, client, accounts, providers, runner, platform,
+    store, client, accounts, providers, runner, platform, reviveEngine: () => host.revive(),
     chooseFolder: async () => {
       if (testing) return testing.dest
       const { filePaths } = await dialog.showOpenDialog(window!, { properties: ['openDirectory', 'createDirectory'], title: 'Choose where to save the copy' })
@@ -131,6 +131,7 @@ async function start(): Promise<void> {
   })
 
   window = createWindow()
+  runner.resumeWhenOnline()
   window.on('close', (event) => {
     if (quitting) return
     event.preventDefault()

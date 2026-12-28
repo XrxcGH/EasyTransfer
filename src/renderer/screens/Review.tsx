@@ -11,7 +11,7 @@ export function Review({ api, plan, onStart, onBack }: { api: Api; plan: PlanRes
   const s = plan.summary
   const facts = [
     s.unchanged > 0 && `${count(s.unchanged, 'item')} already copied, and will be skipped`,
-    s.converted > 0 && `${count(s.converted, 'Google file')} will be converted`,
+    s.converted > 0 && `${count(s.converted, 'online document')} will be converted`,
     s.renamed > 0 && `${count(s.renamed, 'item')} will get a different name, because the original can't be used on this computer or is already taken`,
     s.unsupported > 0 && `${count(s.unsupported, 'item')} can't be copied`,
     s.unreadable > 0 && `${count(s.unreadable, 'item')} couldn't be read`

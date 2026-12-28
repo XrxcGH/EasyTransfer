@@ -29,6 +29,8 @@ export interface ApiDeps {
   openPath(path: string): Promise<unknown>
   openExternal(url: string): Promise<void>
   onFound(count: number): void
+  /** Starts the copying engine again if it stopped. */
+  reviveEngine?(): Promise<void>
   setTheme(theme: Theme, mode: Mode): void
   /** Whether a location belongs to the account. Replaced only in whole-app tests. */
   ownsLocation?(accountId: string, fs: string): boolean
@@ -46,6 +48,8 @@ const planSchema = z.object({
   formats: z.object({ office: z.boolean(), pdf: z.boolean() })
 })
 const stateSchema = z.enum(['pending', 'copying', 'copied', 'skipped', 'unsupported', 'failed']).nullable()
+/** What may follow an account's ID in a location. Anything else could redirect its sign-in. */
+const OPTIONS = /^(:\/?|(,(show_all_gdocs=true|shared_with_me=true|(team_drive|root_folder_id)=[\w-]+))+:)$/
 const LINKS = new Set(['drive.google.com', 'docs.google.com', 'www.dropbox.com', 'hidrive.ionos.com', 'groundworkrobotics.org'])
 
 export function createApi(deps: ApiDeps): { dispatch(method: string, args: unknown): Promise<Reply> } {
@@ -53,7 +57,12 @@ export function createApi(deps: ApiDeps): { dispatch(method: string, args: unkno
   const chosen = new Set<string>()
   let planning: AbortController | null = null
   let connecting: AbortController | null = null
-  const owns = deps.ownsLocation ?? ((id, fs) => fs === `${id}:` || fs.startsWith(`${id}:/`) || fs.startsWith(`${id},`))
+  async function signIn<T>(work: (signal: AbortSignal) => Promise<T>): Promise<T> {
+    if (connecting) throw new UserError('Another sign-in is already open.')
+    connecting = new AbortController()
+    try { await deps.reviveEngine?.(); return await work(connecting.signal) } finally { connecting = null }
+  }
+  const owns = deps.ownsLocation ?? ((id, fs) => fs.startsWith(id) && OPTIONS.test(fs.slice(id.length)))
 
   function accountOf(id: string): { account: Account; provider: Provider } {
     const account = store.accounts.list().find((a) => a.id === id)
@@ -67,7 +76,7 @@ export function createApi(deps: ApiDeps): { dispatch(method: string, args: unkno
   }
   /** Runs something that uses an account, and notices if its sign-in has expired. */
   async function using<T>(id: string, work: () => Promise<T>): Promise<T> {
-    try { return await work() } catch (e) {
+    try { await deps.reviveEngine?.(); return await work() } catch (e) {
       const verdict = classify(e)
       if (verdict.kind === 'pause' && verdict.reason === 'signIn') accounts.markNeedsSignIn(id)
       throw e
@@ -80,7 +89,7 @@ export function createApi(deps: ApiDeps): { dispatch(method: string, args: unkno
     const mine = planning = new AbortController()
     try {
       const { items, summary: totals } = await using(accountId, () => buildPlan({
-        scanned: scan(provider, client(), selection, mine.signal, deps.onFound), provider, destRoot, formats, platform: deps.platform,
+        scanned: scan(provider, client(), selection, mine.signal, deps.onFound, accountId), provider, destRoot, formats, platform: deps.platform,
         records: store.records, hashLocal: (path, type) => hashLocal(client(), path, type)
       }))
       mine.signal.throwIfAborted()
@@ -103,15 +112,9 @@ export function createApi(deps: ApiDeps): { dispatch(method: string, args: unkno
     'accounts.services': on([], () => Object.values(deps.providers).filter((p): p is Provider => Boolean(p))
       .map((p) => ({ id: p.service, name: p.displayName, registered: p.registered }))),
     'accounts.list': on([], () => store.accounts.list()),
-    'accounts.connect': on([service, text], (id, label) => {
-      connecting = new AbortController()
-      return accounts.connect(id, label, connecting.signal)
-    }),
+    'accounts.connect': on([service, text], (id, label) => signIn((signal) => accounts.connect(id, label, signal))),
     'accounts.cancelConnect': on([], () => { connecting?.abort() }),
-    'accounts.reconnect': on([text], (id) => {
-      connecting = new AbortController()
-      return accounts.reconnect(id, connecting.signal)
-    }),
+    'accounts.reconnect': on([text], (id) => signIn((signal) => accounts.reconnect(id, signal))),
     'accounts.remove': on([text], (id) => {
       if (store.transfers.list().some((t) => t.accountId === id && t.state === 'running')) {
         throw new UserError('This account is being used by a copy. Pause or cancel it first.')
@@ -188,7 +191,7 @@ export function createApi(deps: ApiDeps): { dispatch(method: string, args: unkno
         if (!parsed.success) throw new UserError("That didn't work. Try again.", z.prettifyError(parsed.error))
         return { ok: true, value: await run(...parsed.data as never[]) }
       } catch (e) {
-        return { ok: false, message: friendlyMessage(e), details: rawText(e) }
+        return { ok: false, message: friendlyMessage(e, "That didn't work. Try again."), details: rawText(e) }
       }
     }
   }

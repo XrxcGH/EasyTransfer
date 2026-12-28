@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { APP_NAME } from '../shared/app-info'
 import type { Api, PlanResult } from '../shared/ipc'
 import type { Progress } from '../shared/types'
@@ -9,6 +9,7 @@ import { Review } from './screens/Review'
 import { Settings } from './screens/Settings'
 import { Transfer } from './screens/Transfer'
 import { applyTheme, savedTheme } from './theme'
+import { Kept } from './components/Kept'
 import { AppMark } from './components/Marks'
 import { version } from '../../package.json'
 
@@ -16,23 +17,42 @@ type Screen = { name: 'choose' | 'history' | 'accounts' | 'settings' } | { name:
 
 export function App({ api }: { api: Api }) {
   const [screen, setScreen] = useState<Screen | null>(null)
-  const [active, setActive] = useState<Progress | null>(null)
+  const [active, setActive] = useState<Pick<Progress, 'transferId' | 'state'> | null>(null)
+  /** A finished scan whose review hasn't been opened, because another screen was open. */
+  const [ready, setReady] = useState<PlanResult | null>(null)
+  /** Goes up when a copy starts, so the next one begins with nothing chosen. */
+  const [round, setRound] = useState(0)
+  const current = useRef(screen)
+  current.current = screen
+  const findPaused = useCallback(async () => (await api.transfers.history()).find((r) => r.state === 'paused'), [api])
 
   useEffect(() => {
     // Go straight back to a copy that is running, or that was cut off when the app last closed.
     void (async () => {
       const now = await api.transfers.current()
-      const id = now && (now.state === 'running' || now.state === 'paused') ? now.transferId
-        : (await api.transfers.history()).find((r) => r.state === 'paused')?.id
-      setScreen(id ? { name: 'transfer', id } : { name: 'choose' })
+      const paused = now && (now.state === 'running' || now.state === 'paused') ? null : await findPaused()
+      const unfinished = paused ? { transferId: paused.id, state: paused.state } : now
+      setActive((latest) => latest ?? unfinished)
+      setScreen(unfinished && unfinished.state !== 'finished' && unfinished.state !== 'canceled' ? { name: 'transfer', id: unfinished.transferId } : { name: 'choose' })
     })().catch(() => { setScreen({ name: 'choose' }) })
-    return api.transfers.onProgress(setActive)
-  }, [api])
+    return api.transfers.onProgress((p) => {
+      setActive(p)
+      if (p.state !== 'finished' && p.state !== 'canceled') return
+      // An earlier copy may still be paused.
+      void findPaused().then((r) => { if (r) setActive((latest) => (latest === p ? { transferId: r.id, state: r.state } : latest)) }).catch(() => {})
+    })
+  }, [api, findPaused])
 
   useEffect(() => { applyTheme(savedTheme(), api) }, [api])
 
   if (!screen) return null
-  const planned = (plan: PlanResult): void => { setScreen({ name: 'review', plan }) }
+  const review = (plan: PlanResult): void => { setReady(null); setScreen({ name: 'review', plan }) }
+  /** Opens the review, unless the person has moved to another screen since asking for it. */
+  const plannedFrom = (asked: Screen) => (plan: PlanResult): void => {
+    const now = current.current
+    if (now?.name === asked.name && (now.name !== 'transfer' || asked.name !== 'transfer' || now.id === asked.id)) review(plan)
+    else setReady(plan)
+  }
   const open = (id: string): void => { setScreen({ name: 'transfer', id }) }
   const unfinished = active && (active.state === 'running' || active.state === 'paused') ? active : null
   const tab = (label: string, selected: boolean, go: () => void) =>
@@ -45,6 +65,7 @@ export function App({ api }: { api: Api }) {
       <nav className="nav" aria-label="Main">
         <p className="nav-section-title">Copy</p>
         {tab('New copy', screen.name === 'choose' || screen.name === 'review', () => { setScreen({ name: 'choose' }) })}
+        {ready && tab('Ready to review', false, () => { review(ready) })}
         {unfinished && tab(unfinished.state === 'running' ? 'Copying now' : 'Paused copy',
           screen.name === 'transfer' && screen.id === unfinished.transferId, () => { open(unfinished.transferId) })}
         {tab('Past copies', screen.name === 'history', () => { setScreen({ name: 'history' }) })}
@@ -53,11 +74,13 @@ export function App({ api }: { api: Api }) {
         {tab('Settings', screen.name === 'settings', () => { setScreen({ name: 'settings' }) })}
       </nav>
       <main className="page">
-        {screen.name === 'choose' && <Choose api={api} onPlanned={planned} onAccounts={() => { setScreen({ name: 'accounts' }) }} />}
-        {screen.name === 'review' && <Review key={screen.plan.transferId} api={api} plan={screen.plan} onStart={open} onBack={() => { setScreen({ name: 'choose' }) }} />}
-        {screen.name === 'transfer' && <Transfer key={screen.id} api={api} id={screen.id} onPlanned={planned} />}
-        {screen.name === 'history' && <History api={api} onOpen={open} onPlanned={planned} />}
-        {screen.name === 'accounts' && <Accounts api={api} />}
+        <Kept shown={screen.name === 'choose'}>
+          <Choose key={round} api={api} shown={screen.name === 'choose'} onPlanned={plannedFrom({ name: 'choose' })} onAccounts={() => { setScreen({ name: 'accounts' }) }} />
+        </Kept>
+        {screen.name === 'review' && <Review key={screen.plan.transferId} api={api} plan={screen.plan} onStart={(id) => { setRound(round + 1); open(id) }} onBack={() => { setScreen({ name: 'choose' }) }} />}
+        {screen.name === 'transfer' && <Transfer key={screen.id} api={api} id={screen.id} onPlanned={plannedFrom(screen)} />}
+        {screen.name === 'history' && <History api={api} onOpen={open} onPlanned={plannedFrom(screen)} />}
+        <Kept shown={screen.name === 'accounts'}><Accounts api={api} shown={screen.name === 'accounts'} /></Kept>
         {screen.name === 'settings' && <Settings api={api} />}
       </main>
       </div>

@@ -23,7 +23,7 @@ function explain(e: unknown, service: string): UserError {
   if (e instanceof UserError) return e
   const raw = rawText(e)
   if (BLOCKED.test(raw)) {
-    return new UserError(`${service} didn't allow the sign-in. If this is a work, school, or community account, send this to its administrator: ` +
+    return new UserError(`${service} didn't allow the sign-in, or it was canceled in the browser. If this is a work, school, or community account, send this to its administrator: ` +
       `"Please allow ${APP_NAME} to read files in ${service}. I use it to copy my own files."`, raw)
   }
   if (/address already in use|bind:/i.test(raw)) {

@@ -55,6 +55,7 @@ export async function copyItem(context: CopyContext, planned: PlannedItem): Prom
     try {
       await mkdir(join(destRoot, output.relPath), { recursive: true })
     } catch (e) {
+      await checkDestination(destRoot)
       item = { ...item, state: 'failed', outputs: [{ ...output, state: 'failed', error: friendlyMessage(e) }] }
       commit(item, null)
       return item
@@ -62,6 +63,16 @@ export async function copyItem(context: CopyContext, planned: PlannedItem): Prom
     item = { ...item, state: 'copied', outputs: [{ ...output, state: 'copied' }] }
     commit(item, recordOf(output, 0, 0))
     return item
+  }
+
+  /**
+   * Whether a file is this item's own finished copy, for example after a crash before the result was saved.
+   * Without a fingerprint, it has to pass the same check and carry the original's date.
+   */
+  async function isOurs(file: string, output: PlannedOutput): Promise<boolean> {
+    const check = await verify(client, file, entry, output.format, provider.hashType).catch(() => null)
+    if (check === null || check === 'verified') return check !== null
+    return Math.abs((await stat(file)).mtimeMs - Date.parse(entry.modified)) <= 2000 // exFAT keeps dates to two seconds
   }
 
   async function fetch(output: PlannedOutput): Promise<CopyRecord> {
@@ -77,8 +88,7 @@ export async function copyItem(context: CopyContext, planned: PlannedItem): Prom
       await utimes(temp, new Date(), new Date(entry.modified))
       signal.throwIfAborted()
       while (await place(temp, join(destRoot, output.relPath)) === 'nameTaken') {
-        // The same contents are already there, for example after a crash before the result was saved.
-        if (await verify(client, join(destRoot, output.relPath), entry, output.format, provider.hashType).catch(() => null) === 'verified') {
+        if (await isOurs(join(destRoot, output.relPath), output)) {
           await rm(temp)
           break
         }

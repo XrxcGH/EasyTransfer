@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import type { Api, HistoryRow, PlanResult } from '../../shared/ipc'
 import { ProblemNote } from '../components/ProblemNote'
+import { Scanning } from '../components/Waiting'
 import { count, day } from '../format'
 import { useTask } from '../use-task'
 
@@ -19,7 +20,7 @@ export function History({ api, onOpen, onPlanned }: { api: Api; onOpen(id: strin
     <>
       <h1>Past copies</h1>
       <ProblemNote problem={problem} />
-      {busy && rows && <p role="status">Checking what changed…</p>}
+      {busy && rows && <Scanning api={api} />}
       {rows?.length === 0 && <p>Copies you start appear here, so you can check the report or copy only what changed.</p>}
       <ul className="rows">
         {rows?.map((r) => {

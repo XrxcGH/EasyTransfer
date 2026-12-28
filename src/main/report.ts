@@ -4,26 +4,7 @@ import type { Store } from './store'
 
 const PAGE = 1000
 
-function* everyItem(store: Store, id: string): Iterable<PlannedItem> {
-  for (let offset = 0; ; offset += PAGE) {
-    const page = store.transfers.items(id, { offset, limit: PAGE })
-    yield* page
-    if (page.length < PAGE) return
-  }
-}
-
-export function summary(store: Store, id: string): ReportSummary {
-  const checks: Record<CheckResult, number> = { verified: 0, sizeMatched: 0, exported: 0 }
-  let [converted, renamed, bytes] = [0, 0, 0]
-  for (const item of everyItem(store, id)) {
-    if (item.state !== 'copied') continue
-    if (item.outputs.some((o) => o.format !== 'original')) converted++
-    if (item.notes.some((n) => n.startsWith('Saved as'))) renamed++
-    bytes += item.entry.size ?? 0
-    for (const output of item.outputs) if (output.check) checks[output.check]++
-  }
-  return { counts: store.transfers.counts(id), converted, renamed, bytes, checks }
-}
+export const summary = (store: Store, id: string): ReportSummary => ({ counts: store.transfers.counts(id), ...store.transfers.copied(id) })
 
 const RESULTS: Record<ItemState, string> = {
   pending: 'Not copied yet', copying: 'Not copied yet', copied: 'Copied', skipped: 'Already copied', unsupported: "Can't be copied", failed: 'Failed'
@@ -49,7 +30,7 @@ export async function exportCsv(store: Store, id: string, file: string): Promise
   try {
     await handle.write('\ufeffSource path,Saved as,Result,Check,Reason,Link\r\n') // the mark makes Excel read accents correctly
     let rows: string[] = []
-    for (const item of everyItem(store, id)) {
+    for (const item of store.transfers.every(id)) {
       if (item.outputs.length === 0) rows.push(row(item)); else rows.push(...item.outputs.map((o) => row(item, o)))
       if (rows.length >= PAGE) { await handle.write(rows.join('\r\n') + '\r\n'); rows = [] }
     }

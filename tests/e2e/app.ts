@@ -21,7 +21,7 @@ export function write(root: string, files: Record<string, string | Buffer>): voi
 }
 /** Every path below a folder with its size, date, and checksum. Part-finished files are left out. */
 export function snapshot(root: string): Record<string, string> {
-  return Object.fromEntries(readdirSync(root, { recursive: true, withFileTypes: true }).filter((d) => !d.name.startsWith('.easytransfer-')).map((d) => {
+  return Object.fromEntries(readdirSync(root, { recursive: true, withFileTypes: true }).map((d) => {
     const path = join(d.parentPath, d.name)
     const about = d.isDirectory() ? 'folder' : `${statSync(path).size} ${statSync(path).mtimeMs} ${createHash('md5').update(readFileSync(path)).digest('hex')}`
     return [relative(root, path).replaceAll('\\', '/'), about]

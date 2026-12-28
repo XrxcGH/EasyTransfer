@@ -29,7 +29,7 @@ export const row = (over: Partial<HistoryRow> = {}): HistoryRow => ({
 /** An Api whose calls succeed with empty answers unless a test says otherwise. */
 export function fakeApi() {
   const never = (): (() => void) => () => {}
-  let send: (p: Progress) => void = () => {}
+  const listeners = new Set<(p: Progress) => void>()
   const api = {
     accounts: {
       services: vi.fn(async () => [{ id: 'drive', name: 'Google Drive', registered: true }, { id: 'dropbox', name: 'Dropbox', registered: false }]),
@@ -42,11 +42,11 @@ export function fakeApi() {
       start: vi.fn(async () => {}), pause: vi.fn(async () => {}), resume: vi.fn(async () => {}), cancel: vi.fn(async () => {}), retryFailed: vi.fn(async () => {}),
       copyAgain: vi.fn(async () => planResult()), history: vi.fn(async () => [row()]), report: vi.fn(async () => report()), items: vi.fn(async () => []),
       exportCsv: vi.fn(async () => true), openFolder: vi.fn(async () => {}), current: vi.fn(async () => null as Progress | null),
-      onProgress: vi.fn((callback: (p: Progress) => void) => { send = callback; return () => {} })
+      onProgress: vi.fn((callback: (p: Progress) => void) => { listeners.add(callback); return () => { listeners.delete(callback) } })
     },
     openLink: vi.fn(async () => {}), setTheme: vi.fn(async () => {})
   }
-  return Object.assign(api as unknown as { [K in keyof typeof api]: (typeof api)[K] } & Api, { send: (p: Progress) => { send(p) } })
+  return Object.assign(api as unknown as { [K in keyof typeof api]: (typeof api)[K] } & Api, { send: (p: Progress) => { for (const listener of listeners) listener(p) } })
 }
 export function show(ui: ReactElement) {
   return { user: userEvent.setup(), ...render(ui) }

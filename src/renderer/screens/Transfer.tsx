@@ -4,6 +4,7 @@ import { PAUSED } from '../../shared/messages'
 import type { Progress, ReportSummary } from '../../shared/types'
 import { ItemList } from '../components/ItemList'
 import { ProblemNote } from '../components/ProblemNote'
+import { Scanning, SigningIn } from '../components/Waiting'
 import { bytes, count, duration } from '../format'
 import { useTask } from '../use-task'
 
@@ -39,6 +40,10 @@ export function Transfer({ api, id, onPlanned }: Props) {
 
 function Copying({ api, row, progress, refresh }: { api: Api; row: HistoryRow; progress: Progress | null; refresh(): Promise<void> }) {
   const [asking, setAsking] = useState(false)
+  const [signingIn, setSigningIn] = useState(false)
+  const waiting = useRef(false)
+  // Once this screen closes, nothing else could finish or cancel its sign-in.
+  useEffect(() => () => { if (waiting.current) void api.accounts.cancelConnect() }, [])
   const { busy, problem, run } = useTask()
   const act = (work: () => Promise<unknown>) => void run(async () => { await work(); await refresh() })
   const paused = row.state === 'paused'
@@ -50,6 +55,12 @@ function Copying({ api, row, progress, refresh }: { api: Api; row: HistoryRow; p
   const reason = row.pauseReason ?? 'user'
   const left = progress && progress.bytesPerSecond > 0 ? (progress.bytesKnown - progress.bytesDone) / progress.bytesPerSecond : null
   const resume = (): Promise<unknown> => api.transfers.resume(row.id)
+  const signIn = async (): Promise<void> => {
+    waiting.current = true
+    setSigningIn(true)
+    try { await api.accounts.reconnect(row.accountId) } finally { waiting.current = false; setSigningIn(false) }
+    await resume()
+  }
 
   return (
     <>
@@ -77,6 +88,7 @@ function Copying({ api, row, progress, refresh }: { api: Api; row: HistoryRow; p
         ? <div className={reason === 'user' ? 'notice notice-info' : 'notice notice-warn'} role="status"><p>{PAUSED[reason]}</p></div>
         : <ul className="current">{progress?.current.map((path, n) => <li key={n} className="path">{path}</li>)}</ul>}
 
+      {signingIn && <SigningIn api={api} />}
       {asking
         ? <div className="notice notice-warn">
             <p>Stop this copy? Files that are already finished stay on your computer.</p>
@@ -87,8 +99,8 @@ function Copying({ api, row, progress, refresh }: { api: Api; row: HistoryRow; p
           </div>
         : <div className="buttons">
             {!paused && <button className="primary" disabled={busy} onClick={() => { act(() => api.transfers.pause()) }}>Pause</button>}
-            {paused && reason === 'signIn' &&
-              <button className="primary" disabled={busy} onClick={() => { act(async () => { await api.accounts.reconnect(row.accountId); await resume() }) }}>Sign in again</button>}
+            {paused && reason === 'signIn' && !signingIn &&
+              <button className="primary" disabled={busy} onClick={() => { act(signIn) }}>Sign in again</button>}
             {paused && reason !== 'signIn' &&
               <button className="primary" disabled={busy} onClick={() => { act(resume) }}>{reason === 'offline' ? 'Try now' : 'Resume'}</button>}
             <button onClick={() => { setAsking(true) }}>Cancel copy</button>
@@ -112,15 +124,20 @@ function Announce({ text }: { text: string }) {
 function Report({ api, row, onPlanned, refresh }: { api: Api; row: HistoryRow; onPlanned(plan: PlanResult): void; refresh(): Promise<void> }) {
   const [report, setReport] = useState<ReportSummary | null>(null)
   const [saved, setSaved] = useState(false)
+  const [scanning, setScanning] = useState(false)
   const { busy, problem, run } = useTask()
   useEffect(() => { void run(async () => { setReport(await api.transfers.report(row.id)) }) }, [])
   if (!report) return <ProblemNote problem={problem} />
 
+  const copyAgain = () => run(async () => {
+    setScanning(true)
+    try { onPlanned(await api.transfers.copyAgain(row.id)) } finally { setScanning(false) }
+  })
   const { counts: c, checks } = report
   const toCheck = c.failed + c.unsupported
   const facts = [
     c.skipped > 0 && `${count(c.skipped, 'item')} already copied before`,
-    report.converted > 0 && `${count(report.converted, 'Google file')} converted`,
+    report.converted > 0 && `${count(report.converted, 'online document')} converted`,
     report.renamed > 0 && `${count(report.renamed, 'item')} saved with a different name`,
     c.pending > 0 && `${count(c.pending, 'item')} not copied`,
     checks.verified > 0 && `${count(checks.verified, 'file')} checked against the original's contents`,
@@ -144,8 +161,9 @@ function Report({ api, row, onPlanned, refresh }: { api: Api; row: HistoryRow; o
         <button className="primary" onClick={() => void run(() => api.transfers.openFolder(row.id))}>Open folder</button>
         {c.failed > 0 && <button disabled={busy} onClick={() => void run(async () => { await api.transfers.retryFailed(row.id); await refresh() })}>Retry failed</button>}
         <button disabled={busy} onClick={() => void run(async () => { setSaved(await api.transfers.exportCsv(row.id)) })}>Export CSV</button>
-        <button disabled={busy} onClick={() => void run(async () => { onPlanned(await api.transfers.copyAgain(row.id)) })}>Copy again</button>
+        <button disabled={busy} onClick={() => void copyAgain()}>Copy again</button>
       </div>
+      {scanning && <Scanning api={api} />}
       {saved && <p role="status">Report saved.</p>}
       {c.failed > 0 && <ItemList api={api} id={row.id} state="failed" title="Couldn't be copied" />}
       {c.unsupported > 0 && <ItemList api={api} id={row.id} state="unsupported" title="Can't be saved outside the service" />}

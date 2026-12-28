@@ -52,7 +52,7 @@ test('Drive opens a shared folder by its own ID', async () => {
 
 test('Drive shortcuts point to their targets', async () => {
   const list = await listDrive()
-  expect(by(list, 'Linked.pdf')[0]).toMatchObject({ kind: 'file', key: 'target1', size: 9 })
+  expect(by(list, 'Linked.pdf')[0]).toMatchObject({ kind: 'file', key: 'target1\tshort2', size: 9 })
   expect(by(list, 'Linked folder')[0]?.location.id).toBe('dirC')
 })
 

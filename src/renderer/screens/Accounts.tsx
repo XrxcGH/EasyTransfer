@@ -3,9 +3,10 @@ import { APP_NAME } from '../../shared/app-info'
 import type { Api, ServiceInfo } from '../../shared/ipc'
 import type { Account } from '../../shared/types'
 import { ProblemNote } from '../components/ProblemNote'
+import { SigningIn } from '../components/Waiting'
 import { useTask } from '../use-task'
 
-export function Accounts({ api }: { api: Api }) {
+export function Accounts({ api, shown = true }: { api: Api; shown?: boolean }) {
   const [services, setServices] = useState<ServiceInfo[]>([])
   const [accounts, setAccounts] = useState<Account[]>([])
   const [label, setLabel] = useState('')
@@ -14,7 +15,8 @@ export function Accounts({ api }: { api: Api }) {
   const { busy, problem, run } = useTask()
 
   const refresh = async (): Promise<void> => { setAccounts(await api.accounts.list()) }
-  useEffect(() => { void run(async () => { setServices(await api.accounts.services()); await refresh() }) }, [])
+  useEffect(() => { void run(async () => { setServices(await api.accounts.services()) }) }, [])
+  useEffect(() => { if (shown) void refresh().catch(() => {}) }, [shown])
   const signIn = (work: () => Promise<unknown>) => run(async () => {
     setSigningIn(true)
     try { await work(); setLabel('') } finally { setSigningIn(false) }
@@ -48,10 +50,7 @@ export function Accounts({ api }: { api: Api }) {
 
       <h2>Connect an account</h2>
       {signingIn
-        ? <div className="notice notice-info" role="status">
-            <p>Finish signing in with your browser. This screen updates when you're done.</p>
-            <button onClick={() => void api.accounts.cancelConnect()}>Cancel sign-in</button>
-          </div>
+        ? <SigningIn api={api} />
         : <>
             <label className="field">Name for this account
               <input type="text" value={label} maxLength={60} placeholder="Community drive" onChange={(e) => { setLabel(e.target.value) }} />
