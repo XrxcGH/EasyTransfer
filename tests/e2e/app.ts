@@ -19,7 +19,7 @@ export function write(root: string, files: Record<string, string | Buffer>): voi
     if (path.endsWith('/')) mkdirSync(join(root, path), { recursive: true }); else writeFileSync(join(root, path), content)
   }
 }
-/** Every path below a folder with its size, date, and checksum. Part-finished files are left out. */
+/** Every path below a folder with its size, date, and checksum. */
 export function snapshot(root: string): Record<string, string> {
   return Object.fromEntries(readdirSync(root, { recursive: true, withFileTypes: true }).map((d) => {
     const path = join(d.parentPath, d.name)

@@ -5,13 +5,13 @@ import { join } from 'node:path'
 import { afterAll, afterEach, beforeAll, beforeEach, expect, test, vi } from 'vitest'
 import type { Engine } from '../../../src/main/engine/process'
 import type { Provider } from '../../../src/main/providers'
-import { copyFile, LOCAL } from '../../../src/main/providers/types'
+import { copyFile } from '../../../src/main/providers/types'
 import type { CopyRecord } from '../../../src/main/store'
 import { copyItem, type CopyContext } from '../../../src/main/transfer/copy-item'
 import { place } from '../../../src/main/transfer/place'
 import { CheckFailed, verify } from '../../../src/main/transfer/verify'
 import type { Format, PlannedItem, SourceEntry } from '../../../src/shared/types'
-import { tempDir, testEngine } from '../../helpers/engine'
+import { REAL_COPY, tempDir, testEngine } from '../../helpers/engine'
 import { docx, pdf, zip } from '../../helpers/files'
 import { entry, item } from '../../helpers/items'
 import { treeProvider } from '../../helpers/tree'
@@ -29,7 +29,7 @@ const md5 = (data: string | Buffer): string => createHash('md5').update(data).di
 /** Serves "name.format" for exports and "name" for originals, from the source folder. */
 const provider: Provider = {
   ...treeProvider({}),
-  fetchCall: (e, format, file) => copyFile(LOCAL + source, format === 'original' ? e.name : `${e.name}.${format}`, file)
+  fetchCall: (e, format, file) => copyFile(REAL_COPY + source, format === 'original' ? e.name : `${e.name}.${format}`, file)
 }
 let saves: { item: PlannedItem; record: CopyRecord | null }[]
 function context(over: Partial<CopyContext> = {}): CopyContext {

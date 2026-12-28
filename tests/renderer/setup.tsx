@@ -1,4 +1,4 @@
-import { cleanup, render } from '@testing-library/react'
+import { cleanup, configure, render } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import type { ReactElement } from 'react'
 import { afterEach, vi } from 'vitest'
@@ -6,6 +6,7 @@ import type { Api, HistoryRow, PlanResult } from '../../src/shared/ipc'
 import type { ItemState, PlanSummary, Progress, ReportSummary } from '../../src/shared/types'
 
 afterEach(cleanup)
+configure({ asyncUtilTimeout: 5000 }) // the first screen can take over a second on a slow machine
 
 export const counts = (over: Partial<Record<ItemState, number>> = {}): Record<ItemState, number> =>
   ({ pending: 0, copying: 0, copied: 0, skipped: 0, unsupported: 0, failed: 0, ...over })

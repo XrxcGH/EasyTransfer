@@ -7,7 +7,7 @@ import { describe, test, type TestContext } from 'vitest'
 import { z } from 'zod'
 import { EngineError } from '../../../src/main/engine/client'
 import type { Engine } from '../../../src/main/engine/process'
-import { secrets, tempDir, testEngine } from '../../helpers/engine'
+import { REAL_COPY, secrets, tempDir, testEngine } from '../../helpers/engine'
 
 async function start(context: TestContext, dir?: string): Promise<Engine> {
   const engine = await testEngine(dir)
@@ -88,7 +88,7 @@ describe.concurrent('engine', () => {
     await engine.client.call('core/bwlimit', { rate: '1M' }, z.unknown())
     const cancel = new AbortController()
     const job = await engine.client.startJob('operations/copyfile',
-      { srcFs: from, srcRemote: 'slow.bin', dstFs: to, dstRemote: 'slow.bin' }, 'three')
+      { srcFs: REAL_COPY + from, srcRemote: 'slow.bin', dstFs: to, dstRemote: 'slow.bin' }, 'three')
     const waiting = engine.client.waitJob(job, cancel.signal)
     setTimeout(() => cancel.abort(), 300)
     await expect(waiting).rejects.toThrow('aborted')

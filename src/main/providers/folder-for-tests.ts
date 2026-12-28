@@ -6,7 +6,8 @@ import { copyFile, folder, listFolder, type Provider } from './types'
  * "name~2.txt" is listed as a second "name.txt", ".gdoc.docx" as a Google Doc and ".form" as a Google Form.
  */
 export function createTestProvider(root: string): Provider {
-  const fs = `:local,encoding=None:${root}`
+  // Without no_clone, a Mac would clone each file at once instead of copying it.
+  const fs = `:local,encoding=None,no_clone=true:${root}`
   const list: Provider['list'] = async (client, at, signal) =>
     (await listFolder(client, fs, at.location.remote, 'md5', signal)).map((i): SourceEntry => {
       const doc = i.Name.endsWith('.gdoc.docx')

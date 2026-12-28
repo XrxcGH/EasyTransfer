@@ -6,6 +6,8 @@ import { startEngine, type Engine, type SecretBox } from '../../src/main/engine/
 export const binary = resolve('resources/rclone', `${process.platform}-${process.arch}`,
   process.platform === 'win32' ? 'rclone.exe' : 'rclone')
 
+/** A Mac clones a local file at once, which leaves nothing to slow down or stop. This makes it copy, as from a real service. */
+export const REAL_COPY = ':local,encoding=None,no_clone=true:'
 export const tempDir = (): string => mkdtempSync(join(tmpdir(), 'et-test-'))
 
 /** Reversible stand-in for the system keychain. */
