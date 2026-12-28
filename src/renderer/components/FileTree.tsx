@@ -11,13 +11,17 @@ const ARIA = { on: 'true', off: 'false', part: 'mixed' } as const
 
 interface Props { api: Api; accountId: string; tree: Tree | null; onChange(change: (tree: Tree | null) => Tree | null): void }
 
-export function FileTree({ api, accountId, tree, onChange }: Props) {
+export function FileTree({ api, accountId, tree, onChange: onChangeHere }: Props) {
+  const here = useRef(true)
+  useEffect(() => { here.current = true; return () => { here.current = false } }, [])
+  /** An answer can arrive after the person has moved to another account, whose files it must not replace. */
+  const onChange: Props['onChange'] = (change) => { if (here.current) onChangeHere(change) }
   const [open, setOpen] = useState<ReadonlySet<string>>(new Set())
   const [loading, setLoading] = useState<ReadonlySet<string>>(new Set())
   const [refreshing, setRefreshing] = useState(false)
   const [focused, setFocused] = useState<string | null>(null)
   const { problem, run } = useTask()
-  const { sizes, measure } = useFolderSizes(api, accountId)
+  const { sizes, measure, forget } = useFolderSizes(api, accountId)
   const list = useRef<HTMLDivElement>(null)
 
   useEffect(() => { void run(async () => { const roots = await api.browse.roots(accountId); onChange(() => Tree.of(roots)) }) }, [accountId])
@@ -57,17 +61,20 @@ export function FileTree({ api, accountId, tree, onChange }: Props) {
   const refresh = () => run(async () => {
     setRefreshing(true)
     try {
+      forget()
       const lists = new Map<string, SourceEntry[]>()
       const add = async (parent: string, entries: SourceEntry[]): Promise<void> => {
         lists.set(parent, entries)
         await Promise.all(entries.map(async (entry) => {
           const id = parent ? `${parent}\n${entry.key}` : entry.key
-          if (entry.kind === 'folder' && open.has(id)) await add(id, await api.browse.list(accountId, entry))
-          else if (entry.kind === 'folder' && parent && !sizes.has(id)) measure(id, entry)
+          if (entry.kind !== 'folder') return
+          if (parent) measure(id, entry)
+          if (open.has(id)) await add(id, await api.browse.list(accountId, entry))
         }))
       }
       await add('', await api.browse.roots(accountId))
       onChange((t) => t && t.refreshed(lists))
+      setOpen((s) => new Set([...s].filter((id) => lists.has(id)))) // the others have nothing to show until they are read again
     } finally { setRefreshing(false) }
   })
   const collapse = (id: string): void => { setOpen((s) => { const next = new Set(s); next.delete(id); return next }) }
@@ -150,5 +157,7 @@ function useFolderSizes(api: Api, accountId: string) {
     })
     next()
   }
-  return { sizes, measure }
+  /** Drops the folders still waiting. Sizes already shown stay until new ones arrive. */
+  const forget = (): void => { work.current.queue = [] }
+  return { sizes, measure, forget }
 }

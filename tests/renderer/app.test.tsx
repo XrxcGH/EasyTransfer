@@ -196,3 +196,73 @@ test('a Copy again scan keeps its count and Cancel after leaving and returning',
   expect((await screen.findByRole('status')).textContent).toContain('12 items so far')
   expect(screen.getByRole('button', { name: 'Cancel' })).toBeTruthy()
 })
+
+const dir = (name: string) => entry({ name, key: name, kind: 'folder', size: null })
+function twoAccounts() {
+  const api = withFiles()
+  api.accounts.list.mockResolvedValue([
+    { id: 'a1', service: 'drive', label: 'First', status: 'ok' }, { id: 'a2', service: 'drive', label: 'Second', status: 'ok' }
+  ])
+  return api
+}
+
+test.each(['the first look', 'a refresh'])('files from %s that arrive late never show under another account', async (what) => {
+  const api = twoAccounts()
+  let answer: () => void = () => {}
+  const late = (name: string) => new Promise((done) => { answer = () => { done([dir(name)]) } })
+  const slow = { roots: what === 'the first look' }
+  api.browse.roots.mockImplementation(((id: string) => (id === 'a2' ? Promise.resolve([dir('Second files')]) : slow.roots ? late('First files') : Promise.resolve([dir('First files')]))) as never)
+  const { user } = show(<App api={api} />)
+  const menu = await screen.findByRole('combobox', { name: 'Account' })
+  if (what !== 'the first look') {
+    await screen.findByText('First files')
+    slow.roots = true
+    await user.click(screen.getByRole('button', { name: 'Refresh' }))
+  }
+  await user.selectOptions(menu, 'a2')
+  await user.click(await screen.findByRole('checkbox', { name: 'Choose Second files' }))
+  await act(async () => { answer() })
+  expect(screen.getByRole('checkbox', { name: 'Choose Second files' })).toHaveProperty('checked', true)
+  expect(screen.queryByText('First files')).toBeNull()
+})
+
+test('a folder that opens late never shows its files under another account', async () => {
+  const api = twoAccounts() // both have a folder called My Drive with the same key
+  let answer: () => void = () => {}
+  api.browse.list.mockImplementation(((id: string) => (id === 'a1' ? new Promise((done) => { answer = () => { done([dir('First files')]) } }) : Promise.resolve([dir('Second files')]))) as never)
+  const { user } = show(<App api={api} />)
+  await user.click(await screen.findByRole('button', { name: 'Open My Drive' }))
+  await user.selectOptions(screen.getByRole('combobox', { name: 'Account' }), 'a2')
+  await box()
+  await act(async () => { answer() })
+  await user.click(screen.getByRole('button', { name: 'Open My Drive' }))
+  expect(await screen.findByText('Second files')).toBeTruthy()
+  expect(screen.queryByText('First files')).toBeNull()
+})
+
+test('after a refresh, no folder looks open but empty', async () => {
+  const api = withFiles()
+  api.browse.list.mockImplementation((async (_id: string, f: { key: string }) => (f.key === 'my-drive' ? [dir('A')] : f.key === 'A' ? [dir('B')] : [entry({ name: 'deep.txt' })])) as never)
+  const { user } = show(<App api={api} />)
+  await box()
+  for (const name of ['My Drive', 'A', 'B']) await user.click(await screen.findByRole('button', { name: `Open ${name}` }))
+  await screen.findByText('deep.txt')
+  await user.click(screen.getByRole('button', { name: 'Close A' }))
+  await user.click(screen.getByRole('button', { name: 'Refresh' }))
+  await user.click(await screen.findByRole('button', { name: 'Open A' }))
+  await user.click(await screen.findByRole('button', { name: 'Open B' }))
+  expect(await screen.findByText('deep.txt')).toBeTruthy()
+})
+
+test('a refresh measures folders again', async () => {
+  const api = withFiles()
+  api.browse.list.mockResolvedValue([dir('Photos')] as never)
+  api.browse.size.mockResolvedValue(1000 as never)
+  const { user } = show(<App api={api} />)
+  await box()
+  await user.click(screen.getByRole('button', { name: 'Open My Drive' }))
+  await screen.findByText('1 KB')
+  api.browse.size.mockResolvedValue(5000 as never)
+  await user.click(screen.getByRole('button', { name: 'Refresh' }))
+  expect(await screen.findByText('5 KB')).toBeTruthy()
+})
