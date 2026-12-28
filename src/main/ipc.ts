@@ -118,6 +118,7 @@ export function createApi(deps: ApiDeps): { dispatch(method: string, args: unkno
     'accounts.reconnect': on([text], (id) => signIn((signal) => accounts.reconnect(id, signal))),
     'accounts.paused': on([text], (id) => pausedFor(id).length),
     'accounts.remove': on([text, z.boolean()], async (id, cancelPaused) => {
+      await deps.reviveEngine?.()
       if (store.transfers.list().some((t) => t.accountId === id && t.state === 'running')) {
         throw new UserError('This account is being used by a copy. Pause or cancel it first.')
       }
@@ -125,8 +126,8 @@ export function createApi(deps: ApiDeps): { dispatch(method: string, args: unkno
       if (paused.length > 0 && !cancelPaused) {
         throw new UserError(`${paused.length === 1 ? '1 paused copy needs' : `${paused.length} paused copies need`} this account. Cancel ${paused.length === 1 ? 'it' : 'them'} first, or keep the account.`)
       }
-      await deps.reviveEngine?.()
-      return accounts.remove(id, async () => { for (const t of pausedFor(id)) await runner.cancel(t.id) })
+      // A copy that waited for the internet may carry on at any moment.
+      return accounts.remove(id, async () => { for (const t of store.transfers.list()) if (t.accountId === id && ['paused', 'running'].includes(t.state)) await runner.cancel(t.id) })
     }),
     'browse.roots': on([text], (id) => using(id, () => accountOf(id).provider.roots(client(), id))),
     'browse.list': on([text, entrySchema], (id, folder) => {
