@@ -1,0 +1,22 @@
+EasyTransfer
+Copyright 2026 Eric Dean
+
+A Groundwork Robotics project.
+
+EasyTransfer is licensed under the Apache License, Version 2.0. The full text
+is in the LICENSE file that comes with this NOTICE.
+
+Third-party software that ships with the EasyTransfer app keeps its own license:
+
+- rclone (MIT), the separate program that copies the files.
+- The Electron runtime (MIT), with the Chromium and Node.js notices Electron
+  includes.
+- React and React DOM (MIT), yauzl (MIT), and Zod (MIT).
+- The Archivo, Inter, and Spline Sans Mono typefaces (SIL Open Font License
+  1.1). Their license text is in src/renderer/brand/fonts/OFL.txt, and an
+  installed app carries it as licenses/OFL.txt in its resources folder.
+
+licenses/THIRD-PARTY-NOTICES.md has the license texts.
+
+Google Drive, Dropbox, IONOS, and HiDrive are trademarks of their owners, who
+do not sponsor or endorse EasyTransfer.

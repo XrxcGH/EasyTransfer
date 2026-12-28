@@ -2,7 +2,7 @@
 
 One person does this once for the whole team. Google and Dropbox sometimes rename buttons, so a label may differ slightly.
 
-Never put the resulting codes in a commit, an issue or a chat. They belong only in `.env.local`, which Git ignores.
+Never put the resulting codes in a commit, an issue, or a chat. They belong only in `.env.local`, which Git ignores.
 
 ## Google
 
@@ -21,7 +21,7 @@ Unverified apps show a warning at sign-in and are limited to 100 new users for t
 
 1. Open <https://www.dropbox.com/developers/apps/create>.
 2. Choose **Scoped access**, then **Full Dropbox**. Team folders need Full Dropbox. App names must be unique across Dropbox.
-3. On the **Permissions** tab, tick `account_info.read`, `files.metadata.write`, `files.content.write`, `files.content.read` and `sharing.write`, then submit. EasyTransfer only reads in this release, but its copying engine asks for these when signing in.
+3. On the **Permissions** tab, tick `account_info.read`, `files.metadata.write`, `files.content.write`, `files.content.read`, and `sharing.write`, then submit. EasyTransfer only reads in this release, but its copying engine asks for these when signing in.
 4. On the **Settings** tab, add the redirect address `http://localhost:53682/`.
 5. Keep the App key and App secret.
 
@@ -40,7 +40,7 @@ In both Google Drive and HiDrive, create a folder named exactly `EasyTransfer Te
 - **HiDrive:** put any small file in it.
 - **Dropbox:** make sure at least one top-level team folder directly contains a file under 50 MB.
 - **Google Drive:** put these in it:
-  - a Google Doc named `Small Doc`, plus one Sheet, one Slides file, one Drawing and one Form
+  - a Google Doc named `Small Doc`, plus one Sheet, one Slides file, one Drawing, and one Form
   - two files both named `Twin.txt` with different contents
   - two folders both named `Twin folder`, each holding a different file
   - optional: a Google Doc named `Large Doc` with enough images to go well over 10 MB

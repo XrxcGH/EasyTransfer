@@ -6,7 +6,7 @@ Items marked **[call]** were chosen by the designer, not requested by the owner.
 
 ## Intent
 
-A Mac and Windows desktop app that lets a small team copy its own files and folders out of Google Drive, Dropbox and IONOS HiDrive. Folder structure stays the same and documents stay usable. Files go to a computer first, and later directly to another cloud account.
+A Mac and Windows desktop app that lets a small team copy its own files and folders out of Google Drive, Dropbox, and IONOS HiDrive. Folder structure stays the same and documents stay usable. Files go to a computer first, and later directly to another cloud account.
 
 The owner hasn't said what prompted the project. The working assumption is backing up and consolidating files spread across personal and community accounts.
 
@@ -16,7 +16,7 @@ The owner hasn't said what prompted the project. The working assumption is backi
 - Google accounts: a mix of personal accounts and community Workspaces, so the app is "external" to Google.
 - IONOS means HiDrive only.
 - Destinations: both computer and cloud, with computer built first.
-- Google Docs, Sheets and Slides are saved as both Office files and PDFs when they leave Google. Copied from one Google Drive to another, they stay as Google files.
+- Google Docs, Sheets, and Slides are saved as both Office files and PDFs when they leave Google. Copied from one Google Drive to another, they stay as Google files.
 - A large transfer is 10 to 500 GB.
 - Repeat copies into the same folder add only what changed. Edited files are saved as new numbered copies, and nothing is overwritten.
 - Dropbox accounts are business or team accounts, including shared team folders.
@@ -28,23 +28,23 @@ The owner hasn't said what prompted the project. The working assumption is backi
 
 1. A non-technical team member can connect an account and finish a copy without help or a terminal.
 2. The folder tree at the destination matches the source, including empty folders.
-3. Ordinary files (including .docx, .xlsx and PDF) arrive with identical contents.
+3. Ordinary files (including .docx, .xlsx, and PDF) arrive with identical contents.
 4. Every selected item ends up either copied or listed in the report with a reason. Nothing is missed silently.
-5. A transfer survives network loss, sleep, quitting and restarting.
+5. A transfer survives network loss, sleep, quitting, and restarting.
 6. Repeating a copy adds new and edited files without duplicating unchanged ones.
 
 ## Non-goals
 
 - Continuous sync, scheduled copies (repeats are started by hand), or moving and deleting originals.
-- Carrying over sharing permissions, comments or version history. The app says so before a copy starts.
-- Public release, payments or in-app updates.
-- OneDrive, Box, SFTP and WebDAV as user-facing choices in the first versions. The design must not block adding them.
+- Carrying over sharing permissions, comments, or version history. The app says so before a copy starts.
+- Public release, payments, or in-app updates.
+- OneDrive, Box, SFTP, and WebDAV as user-facing choices in the first versions. The design must not block adding them.
 
 ## Anti-goals
 
-- Changing, renaming or deleting anything at the source.
+- Changing, renaming, or deleting anything at the source.
 - Overwriting a different file that already exists at the destination.
-- Reporting success when something was skipped, altered or not verified.
+- Reporting success when something was skipped, altered, or not verified.
 - Showing rclone terms or raw errors as the main message.
 
 ## Approaches considered
@@ -79,10 +79,10 @@ The owner chose A for its simplicity and reliability at 10 to 500 GB.
 ```
 
 1. **Accounts:** choose a service, sign in through the normal browser, and name the account. Several accounts per service are allowed. Accounts can be reconnected or removed.
-2. **Choose:** browse the source and tick files or folders. Folder sizes load in the background and never block browsing. Google sources include My Drive, Shared with me and Shared drives **[call]**. Dropbox sources include the member's own folder and the team folders they can open.
+2. **Choose:** browse the source and tick files or folders. Folder sizes load in the background and never block browsing. Google sources include My Drive, Shared with me, and Shared drives **[call]**. Dropbox sources include the member's own folder and the team folders they can open.
 3. **Review:** the app scans the selection and shows file count, known size, free space, and anything that will be converted, renamed, impossible to copy, or in need of sharing first (see Drive to Drive). Google files have no known size before export, so the total is labeled as an estimate.
-4. **Copy:** overall progress, speed, current files, and Pause, Resume and Cancel. Cancel keeps completed files. One transfer runs at a time **[call]**. The computer is kept awake while copying.
-5. **Report:** copied, converted, renamed, skipped and failed counts, with details, "Retry failed" and CSV export. Past reports stay in History, each with a "Copy again" button that repeats the same selection into the same folder.
+4. **Copy:** overall progress, speed, current files, and Pause, Resume, and Cancel. Cancel keeps completed files. One transfer runs at a time **[call]**. The computer is kept awake while copying.
+5. **Report:** copied, converted, renamed, skipped, and failed counts, with details, "Retry failed" and CSV export. Past reports stay in History, each with a "Copy again" button that repeats the same selection into the same folder.
 
 ## Copying rules
 
@@ -103,15 +103,15 @@ The owner chose A for its simplicity and reliability at 10 to 500 GB.
 - Google files are compared by item ID and modified date, never by exported contents. When exporting, an edited Google file gets a new Office and PDF pair sharing one number.
 - The record is stored on the computer that ran the copy **[call]**. A different computer has no record, so Google files would be copied again as numbered copies. Review warns when the chosen folder contains files the app has no record of.
 
-**Google files leaving Google** (to a computer, Dropbox or HiDrive).
-- Docs, Sheets and Slides become `.docx`, `.xlsx` or `.pptx` plus a `.pdf`, side by side in the same folder. Drawings become `.svg` plus `.pdf` **[call]**.
+**Google files leaving Google** (to a computer, Dropbox, or HiDrive).
+- Docs, Sheets, and Slides become `.docx`, `.xlsx`, or `.pptx` plus a `.pdf`, side by side in the same folder. Drawings become `.svg` plus `.pdf` **[call]**.
 - Both formats are on by default. Either can be turned off for a transfer, but not both.
 - Google's documented export limit is 10 MB. If one format fails, keep the other and report the missing one with a link to the original.
-- Forms, Sites and other types that can't be exported are listed with links.
+- Forms, Sites, and other types that can't be exported are listed with links.
 - Office conversion can shift complex layouts. The PDF is the visual reference.
 
 **Drive to Drive.**
-- Docs, Sheets, Slides and Drawings are copied by Google itself and stay as Google files. Nothing is exported, so the 10 MB export limit doesn't apply. The Office and PDF options are hidden **[call]**.
+- Docs, Sheets, Slides, and Drawings are copied by Google itself and stay as Google files. Nothing is exported, so the 10 MB export limit doesn't apply. The Office and PDF options are hidden **[call]**.
 - Forms and other Google types are copied the same way where Google allows it, and otherwise listed with links.
 - Google makes the copy as the destination account, so that account must be able to open the original. The app never changes sharing itself, because that would alter the source.
 - Review checks access and lists Google files the destination account can't open or isn't allowed to copy. The user can share them in Google Drive and press "Check again", save those files as Office and PDF instead, or skip them **[call]**. The app never converts them without asking.
@@ -137,21 +137,21 @@ A file counts as copied only after a check, and the report names which one:
 - **Verified:** source and destination checksums match.
 - **Size matched:** the two services share no checksum type, so only size was compared. This is common for cloud to cloud. An optional "Full check" re-downloads and compares contents, with a warning that it takes much longer.
 - **Exported:** converted Google files have no original to compare. Check that the file is non-empty and opens as a valid Office archive or PDF.
-- **Copied by Google:** for native Google files there is no checksum or size to compare. Check that Google reported success and that the new file exists with the right name, type and folder.
+- **Copied by Google:** for native Google files there is no checksum or size to compare. Check that Google reported success and that the new file exists with the right name, type, and folder.
 
 ## Interruptions and errors
 
-- The app saves its list of planned items and their results to disk as it goes. Resume uses this list, skips finished items and restarts half-copied files.
+- The app saves its list of planned items and their results to disk as it goes. Resume uses this list, skips finished items, and restarts half-copied files.
 - Exported Google files may not be byte-identical between exports, so resume relies on the saved list rather than comparing them again.
 - Temporary failures and rate limits are retried automatically with increasing waits.
 - An expired sign-in pauses the transfer and offers "Sign in again". HiDrive sign-ins expire after 60 days without use.
-- A full disk, full cloud account or daily limit pauses the transfer with an explanation. Google uploads are limited to about 750 GB a day (undocumented).
+- A full disk, full cloud account, or daily limit pauses the transfer with an explanation. Google uploads are limited to about 750 GB a day (undocumented).
 - One bad file never stops the rest.
 - Changes made at the source after the scan are not guaranteed to be included. A file that vanished is reported.
 
 ## Structure
 
-- **Interface:** Electron, TypeScript and React **[call]**. One codebase covers both systems, at the cost of a larger download.
+- **Interface:** Electron, TypeScript, and React **[call]**. One codebase covers both systems, at the cost of a larger download.
 - **Engine:** a pinned rclone version bundled with the app, run as a background process and controlled through its local remote-control interface. It listens on the local machine only, with a random password for each launch. The app shuts it down on exit.
 - **Parts, each testable alone:** account manager, source browser, scanner/planner, transfer runner, checker, copy record, and history/report store. Only one module talks to rclone or the services.
 - **Provider definitions:** service-specific behavior sits behind a common description so more services can be added.
@@ -185,14 +185,14 @@ A file counts as copied only after a check, and the report names which one:
 ## Build order
 
 1. **Risk checks:** throwaway tests of HiDrive with an IONOS account, Dropbox team folders, Google sign-in, both Google exports, a file above the export limit, native copying between two Google accounts, and duplicate names. Needs the app registrations plus an account on each service, including both a personal Google account and a community Workspace with a shared drive. The 7-day Google check runs alongside later work.
-2. **Cloud to computer:** the full flow for Google Drive, Dropbox and, if it passed step 1, HiDrive. Includes resume, repeat copies, checks and reports. This is the first usable release.
+2. **Cloud to computer:** the full flow for Google Drive, Dropbox, and (if it passed step 1) HiDrive. Includes resume, repeat copies, checks, and reports. This is the first usable release.
 3. **Cloud to cloud:** any supported service to any other, passing data through the user's computer when no direct copy is available. Nothing is stored there permanently. Includes native Drive-to-Drive copying.
 
 ## Done means
 
 For the first release, on both Windows and Mac:
 
-- A test folder with nested and empty folders, ordinary files, Google files, duplicates, awkward names and an unexportable item arrives as described above, with every item accounted for.
+- A test folder with nested and empty folders, ordinary files, Google files, duplicates, awkward names, and an unexportable item arrives as described above, with every item accounted for.
 - A 10 GB copy completes after the network is cut and the app is force-quit partway through, without recopying finished files.
 - Repeating that copy after editing one ordinary file and one Google file adds only those edits, as numbered copies, and leaves everything else untouched.
 - One transfer of at least 100 GB completes with stable memory use.
@@ -201,7 +201,7 @@ For the first release, on both Windows and Mac:
 
 For cloud to cloud, also:
 
-- Docs, Sheets and Slides copied between two Google accounts open as editable Google files in the same folder layout.
+- Docs, Sheets, and Slides copied between two Google accounts open as editable Google files in the same folder layout.
 - A Google file the destination account can't open is flagged before copying, and its sharing is left unchanged.
 
 Automated tests use local folders and simulated service responses. Real-account tests are run separately, using test accounts.
