@@ -18,7 +18,7 @@ export function item(id: string, over: Partial<PlannedItem> = {}, format: Format
 
 export function transfer(over: Partial<Transfer> = {}): Transfer {
   return {
-    id: 't1', accountId: 'a1', selection: [], destRoot: 'D:/Backups/One', formats: { office: true, pdf: true },
+    id: 't1', accountId: 'a1', accountLabel: 'Team files', selection: [], destRoot: 'D:/Backups/One', formats: { office: true, pdf: true },
     state: 'planned', pauseReason: null, createdAt: '2026-01-01T00:00:00.000Z', ...over
   }
 }

@@ -4,7 +4,7 @@ import type { Provider } from '../providers'
 import { classify, friendlyMessage } from '../transfer/errors'
 import { rawText, UserError } from '../user-error'
 
-/** Something found at the source. With an error, the entry is a folder that couldn't be opened. */
+/** Something found at the source. With an error, the entry couldn't be read. */
 export interface Scanned {
   entry: SourceEntry
   /** Folders above it, from the top down. */
@@ -47,9 +47,28 @@ export async function* scan(
     return children.map((entry) => add({ entry, parents })).filter((found) => found !== null)
   }
 
+  /** A chosen file may have been edited since it was listed, so it is looked up again in its folder. */
+  const listed = new Map<string, Promise<SourceEntry[]>>()
+  async function lookAgain(picked: Selected): Promise<Scanned> {
+    const folder = picked.parents.at(-1)
+    if (picked.entry.kind === 'folder' || !folder) return picked
+    const place = chain(picked.parents)
+    const listing = listed.get(place) ?? provider.list(client, folder, signal)
+    listed.set(place, listing)
+    try {
+      const entry = (await listing).find((e) => e.key === picked.entry.key)
+      return entry ? { ...picked, entry } : { ...picked, error: 'It was moved or deleted at the source.' }
+    } catch (e) {
+      signal.throwIfAborted()
+      if (classify(e).kind !== 'item') throw new UserError(friendlyMessage(e), rawText(e))
+      return { ...picked, error: friendlyMessage(e) }
+    }
+  }
+
   let count = 0
   for (const picked of selection) {
-    const found = add(picked)
+    const fresh = await lookAgain(picked)
+    const found = fresh.error ? fresh : add(fresh)
     if (found) { count++; yield found }
   }
   while (queue.length > 0) {

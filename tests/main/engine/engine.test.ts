@@ -80,7 +80,7 @@ describe.concurrent('engine', () => {
     await expect(engine.client.waitJob(job, new AbortController().signal)).rejects.toMatchObject({ raw: 'object not found' })
   })
 
-  test('stops the job when cancelled', async (context) => {
+  test('stops the job when canceled', async (context) => {
     const { expect } = context
     const engine = await start(context)
     const [from, to] = [tempDir(), tempDir()]

@@ -65,11 +65,13 @@ export interface PlannedItem {
 }
 
 export type PauseReason = 'user' | 'signIn' | 'diskFull' | 'dailyLimit' | 'offline' | 'destinationMissing' | 'engineStopped'
-export type TransferState = 'planned' | 'running' | 'paused' | 'cancelled' | 'finished'
+export type TransferState = 'planned' | 'running' | 'paused' | 'canceled' | 'finished'
 
 export interface Transfer {
   id: string
   accountId: string
+  /** Kept so history still reads well after an account is removed. */
+  accountLabel: string
   selection: Selected[]
   destRoot: string
   formats: GoogleFormats

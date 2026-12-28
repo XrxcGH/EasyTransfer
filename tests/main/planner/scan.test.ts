@@ -50,8 +50,20 @@ test('stops for a problem that affects everything', async () => {
   await expect(run({ Top: new EngineError(500, 'invalid_grant') }, [{ entry: top, parents: [] }])).rejects.toThrow('sign in again')
 })
 
-test('can be cancelled', async () => {
+test('can be canceled', async () => {
   const cancel = new AbortController()
   cancel.abort()
   await expect(run({ Top: [] }, [{ entry: top, parents: [] }], cancel.signal)).rejects.toThrow()
+})
+
+test('reads a chosen file again, so a later copy sees its edits', async () => {
+  const chosen = entry({ name: 'a.txt', modified: '2026-01-01T00:00:00Z', size: 1 })
+  const edited = { ...chosen, modified: '2026-02-02T00:00:00Z', size: 2 }
+  const found = await run({ Top: [edited] }, [{ entry: chosen, parents: [top] }])
+  expect(found).toEqual([{ entry: edited, parents: [top] }])
+})
+
+test('reports a chosen file that is gone', async () => {
+  const found = await run({ Top: [] }, [{ entry: entry({ name: 'a.txt' }), parents: [top] }])
+  expect(found.map((f) => f.error)).toEqual(['It was moved or deleted at the source.'])
 })

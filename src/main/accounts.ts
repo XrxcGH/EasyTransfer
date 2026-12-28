@@ -23,7 +23,7 @@ function explain(e: unknown, service: string): UserError {
   if (e instanceof UserError) return e
   const raw = rawText(e)
   if (BLOCKED.test(raw)) {
-    return new UserError(`${service} didn't allow the sign-in. If this is a work, school or community account, send this to its administrator: ` +
+    return new UserError(`${service} didn't allow the sign-in. If this is a work, school, or community account, send this to its administrator: ` +
       `"Please allow ${APP_NAME} to read files in ${service}. I use it to copy my own files."`, raw)
   }
   if (/address already in use|bind:/i.test(raw)) {
@@ -49,7 +49,7 @@ export function createAccounts(options: { client: () => EngineClient; store: Sto
     if (open) throw new UserError('Another sign-in is already open.')
     open = true
     const timeout = AbortSignal.timeout(timeoutMs)
-    const cancelled = AbortSignal.any([signal, timeout])
+    const canceled = AbortSignal.any([signal, timeout])
     try {
       const job = await client().startJob(method, params, 'sign-in')
       let done = false
@@ -59,12 +59,12 @@ export function createAccounts(options: { client: () => EngineClient; store: Sto
           await new Promise((next) => setTimeout(next, 200))
         }
       }
-      cancelled.addEventListener('abort', () => void stop(), { once: true })
-      if (cancelled.aborted) void stop()
+      canceled.addEventListener('abort', () => void stop(), { once: true })
+      if (canceled.aborted) void stop()
       try { await client().waitJob(job, new AbortController().signal) } finally { done = true }
-      cancelled.throwIfAborted()
+      canceled.throwIfAborted()
     } catch (e) {
-      if (signal.aborted) throw new UserError('Sign-in was cancelled.', rawText(e))
+      if (signal.aborted) throw new UserError('Sign-in was canceled.', rawText(e))
       if (timeout.aborted) {
         throw new UserError(`Sign-in took too long, so it was stopped. If ${provider.displayName} said the app is blocked, ` +
           `ask your administrator to allow ${APP_NAME}.`, rawText(e))

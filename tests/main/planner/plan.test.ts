@@ -193,7 +193,7 @@ test('an edit made during a copy is caught next time', async () => {
 
 test('suggests a dated folder that is not in use', () => {
   const day = new Date(2026, 11, 27)
-  expect(defaultDestination(dest, 'Pat: Drive', day, process.platform === 'win32' ? 'win32' : 'darwin')).toBe(join(dest, 'Pat： Drive 2026-12-27'))
-  mkdirSync(join(dest, 'Pat： Drive 2026-12-27'))
-  expect(defaultDestination(dest, 'Pat: Drive', day, 'win32')).toBe(join(dest, 'Pat： Drive 2026-12-27 (2)'))
+  expect(defaultDestination(dest, 'Team files: Drive', day, process.platform === 'win32' ? 'win32' : 'darwin')).toBe(join(dest, 'Team files： Drive 2026-12-27'))
+  mkdirSync(join(dest, 'Team files： Drive 2026-12-27'))
+  expect(defaultDestination(dest, 'Team files: Drive', day, 'win32')).toBe(join(dest, 'Team files： Drive 2026-12-27 (2)'))
 })

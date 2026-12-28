@@ -23,6 +23,8 @@ export interface Store {
     items(id: string, page: { offset: number; limit: number; state?: ItemState }): PlannedItem[]
     counts(id: string): Record<ItemState, number>
     pending(id: string): Iterable<PlannedItem>
+    /** Removes plans that were reviewed but never started. */
+    removeDrafts(): void
   }
   /** Items are matched by the service's own ID, so records outlive a removed account. */
   records: {
@@ -81,6 +83,8 @@ export function openStore(file: string): Store {
     items: db.prepare('SELECT json FROM items WHERE transfer = ? ORDER BY seq LIMIT ? OFFSET ?'),
     itemsIn: db.prepare('SELECT json FROM items WHERE transfer = ? AND state = ? ORDER BY seq LIMIT ? OFFSET ?'),
     counts: db.prepare('SELECT state, COUNT(*) AS n FROM items WHERE transfer = ? GROUP BY state'),
+    dropDraftItems: db.prepare("DELETE FROM items WHERE transfer IN (SELECT id FROM transfers WHERE state = 'planned')"),
+    dropDrafts: db.prepare("DELETE FROM transfers WHERE state = 'planned'"),
     pending: db.prepare("SELECT seq, json FROM items WHERE transfer = ? AND state = 'pending' AND seq > ? ORDER BY seq LIMIT 200"),
     records: db.prepare('SELECT json FROM records WHERE dest = ? AND service = ? AND item = ? ORDER BY seq DESC'),
     anyRecord: db.prepare('SELECT 1 FROM records WHERE dest = ? LIMIT 1'),
@@ -117,6 +121,7 @@ export function openStore(file: string): Store {
         for (const row of q.counts.all(id) as { state: ItemState; n: number }[]) counts[row.state] = row.n
         return counts
       },
+      removeDrafts() { together(() => { q.dropDraftItems.run(); q.dropDrafts.run() }) },
       *pending(id) {
         for (let after = -1; ;) {
           const rows = q.pending.all(id, after) as { seq: number; json: string }[]

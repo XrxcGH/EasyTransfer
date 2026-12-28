@@ -1,0 +1,53 @@
+import { cleanup, render } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import type { ReactElement } from 'react'
+import { afterEach, vi } from 'vitest'
+import type { Api, HistoryRow, PlanResult } from '../../src/shared/ipc'
+import type { ItemState, PlanSummary, Progress, ReportSummary } from '../../src/shared/types'
+
+afterEach(cleanup)
+
+export const counts = (over: Partial<Record<ItemState, number>> = {}): Record<ItemState, number> =>
+  ({ pending: 0, copying: 0, copied: 0, skipped: 0, unsupported: 0, failed: 0, ...over })
+export const planSummary = (over: Partial<PlanSummary> = {}): PlanSummary => ({
+  files: 3, folders: 1, knownBytes: 5_000_000, unknownSizes: 0, freeBytes: 9e9, toCopy: 4, unchanged: 0, converted: 0, renamed: 0,
+  unsupported: 0, unreadable: 0, unrecordedFilesPresent: false, ...over
+})
+export const planResult = (over: Partial<PlanSummary> = {}): PlanResult => ({ transferId: 't1', destRoot: 'D:/Backups/Team files 2026', summary: planSummary(over) })
+export const progress = (over: Partial<Progress> = {}): Progress => ({
+  transferId: 't1', state: 'running', pauseReason: null, counts: counts({ copied: 1, pending: 3 }), bytesDone: 1e6, bytesKnown: 4e6,
+  bytesPerSecond: 5e5, current: ['Top/a.txt'], ...over
+})
+export const report = (over: Partial<ReportSummary> = {}): ReportSummary => ({
+  counts: counts({ copied: 4 }), converted: 0, renamed: 0, bytes: 5e6, checks: { verified: 4, sizeMatched: 0, exported: 0 }, ...over
+})
+export const row = (over: Partial<HistoryRow> = {}): HistoryRow => ({
+  id: 't1', accountId: 'a1', accountLabel: 'Team files', destRoot: 'D:/Backups/Team files 2026', createdAt: '2026-12-27T10:00:00.000Z', state: 'finished', pauseReason: null,
+  counts: counts({ copied: 4 }), ...over
+})
+
+/** An Api whose calls succeed with empty answers unless a test says otherwise. */
+export function fakeApi() {
+  const never = (): (() => void) => () => {}
+  let send: (p: Progress) => void = () => {}
+  const api = {
+    accounts: {
+      services: vi.fn(async () => [{ id: 'drive', name: 'Google Drive', registered: true }, { id: 'dropbox', name: 'Dropbox', registered: false }]),
+      list: vi.fn(async () => [{ id: 'a1', service: 'drive', label: 'Team files', status: 'ok' }]),
+      connect: vi.fn(), cancelConnect: vi.fn(async () => {}), reconnect: vi.fn(async () => ({ id: 'a1', service: 'drive', label: 'Team files', status: 'ok' })), remove: vi.fn(async () => {})
+    },
+    browse: { roots: vi.fn(async () => []), list: vi.fn(async () => []), size: vi.fn(async () => null) },
+    plan: { chooseFolder: vi.fn(async () => 'D:/Backups'), create: vi.fn(async () => planResult()), cancel: vi.fn(async () => {}), onFound: vi.fn(never) },
+    transfers: {
+      start: vi.fn(async () => {}), pause: vi.fn(async () => {}), resume: vi.fn(async () => {}), cancel: vi.fn(async () => {}), retryFailed: vi.fn(async () => {}),
+      copyAgain: vi.fn(async () => planResult()), history: vi.fn(async () => [row()]), report: vi.fn(async () => report()), items: vi.fn(async () => []),
+      exportCsv: vi.fn(async () => true), openFolder: vi.fn(async () => {}), current: vi.fn(async () => null as Progress | null),
+      onProgress: vi.fn((callback: (p: Progress) => void) => { send = callback; return () => {} })
+    },
+    openLink: vi.fn(async () => {}), setTheme: vi.fn(async () => {})
+  }
+  return Object.assign(api as unknown as { [K in keyof typeof api]: (typeof api)[K] } & Api, { send: (p: Progress) => { send(p) } })
+}
+export function show(ui: ReactElement) {
+  return { user: userEvent.setup(), ...render(ui) }
+}

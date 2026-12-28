@@ -23,7 +23,7 @@ beforeEach(() => {
   file = join(tempDir(), 'data.sqlite')
   dest = join(tempDir(), 'Backup')
   store = openStore(file)
-  store.accounts.save({ id: 'a1', service: 'drive', label: 'Pat', status: 'ok' })
+  store.accounts.save({ id: 'a1', service: 'drive', label: 'Team files', status: 'ok' })
   progress = []
   awake.on = 0
 })
@@ -209,15 +209,15 @@ test('cancel keeps finished files', async () => {
   await r.start('t1')
   await until(() => counts().copied === 1)
   await r.cancel('t1')
-  expect(state().state).toBe('cancelled')
+  expect(state().state).toBe('canceled')
   expect(counts()).toMatchObject({ copied: 1, copying: 0 })
 })
 
-test('a paused transfer can be cancelled', async () => {
+test('a paused transfer can be canceled', async () => {
   planned(1)
   store.transfers.setState('t1', 'paused', 'user')
   await runner(copied).cancel('t1')
-  expect(state().state).toBe('cancelled')
+  expect(state().state).toBe('canceled')
 })
 
 test('refuses a second transfer', async () => {

@@ -49,7 +49,7 @@ test('writes one row for each saved file, in plain words', async () => {
   ])
 })
 
-test('keeps commas, quotes, line breaks and accents intact', async () => {
+test('keeps commas, quotes, line breaks, and accents intact', async () => {
   const text = await csv([item('a', { state: 'copied', sourcePath: 'Café, "new"\nplan.txt', outputs: [out({ relPath: 'Café.txt' })] })])
   expect(text.startsWith('\ufeff')).toBe(true)
   expect(text).toContain('"Café, ""new""\nplan.txt",Café.txt,Copied')

@@ -1,0 +1,574 @@
+/* Copied unchanged from Groundwork-Brand guides/product-ui.md, section 1. Brand: Groundwork-Brand main @ a2b0c71 */
+/* Groundwork product tokens, operator UI.
+   Working values until Groundwork-Brand tokens/ ships; tokens/ is then the source of truth.
+   Token names follow Kinetic's brand.css (Apache-2.0, Copyright 2026 Eric Dean).
+   Page CSS must use these variables, never hex. */
+
+:root {
+  /* Brand constants. Never change with the theme. */
+  --graphite: #1c2126;
+  --paper: #f7f4ef;
+  --iris: #6b4a94;
+  --iris-light: #a98cd1;
+  --iris-deep: #4e356e;
+  --moss: #3f7355;
+  --stone: #7a756c;
+  --hairline: #dcd6ca;
+
+  /* Product status extensions, shared with Kinetic (not in the brand palette). */
+  --ember: #b8452a;
+  --gold: #ffb81c;
+
+  /* Fixed alliance colors. No theme may change these. Semantic use only. */
+  --alliance-red: #ed1c24;
+  --alliance-blue: #0066b3;
+  /* Technical signal only. Never visible UI. */
+  --luma-key: #000000;
+
+  /* Type families (bundled, section 2) */
+  --font-ui: 'Inter', 'Segoe UI', -apple-system, BlinkMacSystemFont, 'SF Pro Text', system-ui, 'Helvetica Neue', Arial, sans-serif;
+  --font-head: 'Archivo', 'Inter', 'Segoe UI', -apple-system, BlinkMacSystemFont, 'SF Pro Display', system-ui, 'Helvetica Neue', sans-serif;
+  --font-mono: 'Spline Sans Mono', 'Cascadia Mono', Consolas, 'SF Mono', ui-monospace, Menlo, Monaco, monospace;
+
+  /* Type scale, operator density (section 2.4) */
+  --t-base: 14px;
+  --t-body: 13px;
+  --t-title: 13.5px;
+  --t-label: 11px;
+  --t-hint: 12px;
+  --t-h1: 27px;
+  --t-h2: 20px;
+  --t-h3: 16px;
+  --t-h4: 14px;
+  --track-head: -0.02em;
+  --track-label: 0.15em;
+
+  /* Shape: Kinetic's radii (C1). Kept as tokens so a theme or a later setting can change them. */
+  --radius-xs: 6px;   /* Kinetic's radii (decided 2026-12-20) */
+  --radius-sm: 8px;
+  --radius-md: 10px;
+  --radius: 12px;
+  --radius-lg: 16px;
+  --radius-pill: 999px;
+  --radius-dot: 50%; /* status dots and the radio dot only */
+
+  /* Space (Kinetic's steps) */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+
+  /* Motion (Kinetic's values) */
+  --ease: cubic-bezier(.22, .8, .36, 1);
+  --ease-in-out: cubic-bezier(.65, 0, .35, 1);
+  --ease-spring: cubic-bezier(.34, 1.4, .64, 1);
+  --dur-fast: 120ms;
+  --dur: 180ms;
+  --dur-slow: 260ms;
+  --dur-move: 220ms;
+
+  /* Sizes (Kinetic's values) */
+  --control-h: 36px;
+  --control-h-sm: 28px;
+  --card-head-h: 36px;
+  --widget-pad: 12px;
+  --panel-pad: 20px;
+  --page-pad: 24px;
+  --nav-w: 224px;
+  --nav-w-collapsed: 64px;
+  --bar-h: 48px;
+  --status-h: 28px;
+  --titlebar-h: 40px;
+  --target-min: 24px;       /* WCAG 2.2 2.5.8, desktop */
+  --target-touch: 44px;     /* touch pages */
+  --target-stop-all: 88px;  /* tablet Stop All height */
+
+  /* Elevation, focus, and the glow are theme tokens: see the Iris and Graphite blocks. */
+}
+
+@media (max-width: 1200px) {
+  :root { --page-pad: 16px; }
+}
+
+/* Iris (Iris Ink), the default theme. Dark mode, and the fallback.
+   Values copied from Kinetic 1.9.11 app/src/styles/brand.css as the browser computes them; never derive them.
+   Names that differ from Graphite: there is no --focus (focus is --focus-ring), --info equals --accent,
+   and --titlebar-mark is #876ba9 dark and #6b4a94 light. */
+:root,
+:root[data-theme='dark'] {
+  color-scheme: dark;
+
+  --iris: #6b4a94;
+  --iris-light: #a98cd1;
+  --iris-deep: #4e356e;
+  --moss: #3f7355;
+  --ember: #b8452a;
+  --gold: #ffb81c;
+  --bg: #15101f;
+  --bg-2: #110c1a;
+  --panel: #1f1832;
+  --panel-2: #281f40;
+  --panel-hover: #32274e;
+  --border: #3b2f58;
+  --border-strong: #57477f;
+  --border-input: #8a7bb0;
+  --text: #f5f1fb;
+  --text-2: #d2c8e4;
+  --muted: #aa9fc2;
+  --accent: #b79ce0;
+  --accent-strong: #cbb6ee;
+  --accent-soft: rgba(183, 156, 224, 0.16);
+  --accent-text: #1a1228;
+  --card-head-bg: #6b4a94;
+  --card-head-bg-active: #7d5aa8;
+  --card-head-text: #fbf8ff;
+  --card-head-hover: rgba(17, 10, 28, 0.24);
+  --tabstrip-bg: #4e356e;
+  --tab-text: #e9e0f7;
+  --tab-active-bg: #e6dbf6;
+  --tab-active-text: #2a1b45;
+  --tab-chip-bg: rgba(10, 6, 18, 0.28);
+  --titlebar-bg: #0d0914;
+  --titlebar-text: #f5f1fb;
+  --titlebar-muted: #d2c8e4;
+  --titlebar-text-dim: #aa9fc2;
+  --titlebar-hover: #241b36;
+  --titlebar-divider: #57477f;
+  --titlebar-mark: #876ba9;
+  --btn-primary-bg: #7551a1;
+  --btn-primary-hover: #8360ad;
+  --btn-primary-text: #fbf8ff;
+  --go: #7cc69a;
+  --go-soft: rgba(124, 198, 154, 0.15);
+  --go-btn: #7cc69a;
+  --go-btn-hover: #92d3ac;
+  --on-go: #10201a;
+  --stop: #f08e77;
+  --stop-soft: rgba(240, 142, 119, 0.15);
+  --stop-btn: #b8452a;
+  --stop-btn-hover: #a53c23;
+  --on-stop: #fbf8ff;
+  --warn: #ffb81c;
+  --warn-soft: rgba(255, 184, 28, 0.14);
+  --warn-btn: #ffb81c;
+  --warn-btn-hover: #ffc640;
+  --on-warn: #1a1228;
+  --info: #b79ce0;
+  --info-soft: rgba(183, 156, 224, 0.14);
+  --grid-line: rgba(183, 156, 224, 0.07);
+  --grid-line-strong: rgba(183, 156, 224, 0.18);
+  --field-bg: #181226;
+  --field-tile: #211938;
+  --field-line: #453868;
+  --series-1: #b99cf5;
+  --series-2: #4fc8bd;
+  --series-3: #f2799c;
+  --series-4: #b5d65e;
+  --series-5: #e693d8;
+  --series-6: #8fa3f5;
+  --series-7: #efab5f;
+  --series-8: #d9c49c;
+  --overlay: rgba(9, 5, 16, 0.62);
+  --scroll-thumb: #4a3c6e;
+  --scroll-thumb-hover: #6b5a98;
+  --bg-glow: rgba(107, 74, 148, 0.2);
+  --paper-grain: radial-gradient(1100px 520px at 10% -10%, var(--bg-glow), transparent 62%), radial-gradient(900px 480px at 104% 112%, var(--bg-glow), transparent 60%);
+  --icon-check: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3.6 8.4l2.9 2.9 5.9-6.2' fill='none' stroke='%231a1228' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  --shadow-1: 0 1px 2px rgba(6, 3, 12, 0.36), 0 2px 6px rgba(6, 3, 12, 0.22);
+  --shadow-2: 0 2px 4px rgba(6, 3, 12, 0.36), 0 8px 20px rgba(6, 3, 12, 0.34);
+  --shadow-3: 0 6px 14px rgba(6, 3, 12, 0.42), 0 22px 56px rgba(6, 3, 12, 0.55);
+  --route-red: #ff7b72;
+  --route-blue: #7cb0ff;
+  --route-intake: #5fd38c;
+  --route-score: #ffc94a;
+  --route-wait: #b0a8c0;
+  --route-error: #ff9b3d;
+  --pose-fix: #3ddc97;
+  --pose-odo: #ffa24c;
+  --shadow: 0 2px 4px rgba(6, 3, 12, 0.36), 0 8px 20px rgba(6, 3, 12, 0.34);
+  --focus-ring: 0 0 0 2px var(--bg), 0 0 0 4px var(--accent); /* Kinetic resolves it to 0 0 0 2px #15101f, 0 0 0 4px #b79ce0 */
+  --focus-ring-head: inset 0 0 0 2px #fbf8ff;
+  --tabstrip-tool-text: #e9e0f7;
+  --tabstrip-tool-line: #e9e0f7;
+  --tabstrip-tool-hover: rgba(17, 10, 28, 0.24);
+  --tabstrip-tool-on: #e6dbf6;
+  --tabstrip-tool-on-thumb: #2a1b45;
+  --tabstrip-tool-on-text: #2a1b45;
+  --tabstrip-tool-warn: #ffb81c;
+  --tabstrip-tool-ring: #e9e0f7;
+
+  /* OpenArena additions. Kinetic's Iris has no button edge, so the edge matches the fill and does not show. */
+  --btn-primary-border: var(--btn-primary-bg);
+  --btn-primary-border-hover: var(--btn-primary-hover);
+
+  /* Broadcast tally (switcher convention: program red, preview green), always with the word.
+     Tally and alliance tokens are the same in both themes; Graphite does not repeat them. */
+  --tally-program: var(--stop-btn);
+  --on-tally-program: var(--on-stop);
+  --tally-preview: var(--go-btn);
+  --on-tally-preview: var(--on-go);
+
+  /* Alliance ink for text and chips in operator UI. Fills and bars use --alliance-red and --alliance-blue.
+     The inks equal Kinetic's --route-red and --route-blue. */
+  --red-ink: #ff7b72;
+  --red-soft: rgba(237, 28, 36, .16);
+  --blue-ink: #7cb0ff;
+  --blue-soft: rgba(0, 102, 179, .22);
+}
+
+/* Iris, light mode */
+:root[data-theme='light'] {
+  color-scheme: light;
+
+  --iris: #6b4a94;
+  --iris-light: #a98cd1;
+  --iris-deep: #4e356e;
+  --moss: #3f7355;
+  --ember: #b8452a;
+  --gold: #ffb81c;
+  --bg: #f6f2fb;
+  --bg-2: #eee7f7;
+  --panel: #fdfbff;
+  --panel-2: #f4eefa;
+  --panel-hover: #ebe2f6;
+  --border: #d9cdea;
+  --border-strong: #b7a5d4;
+  --border-input: #86759f;
+  --text: #1e1530;
+  --text-2: #3d3154;
+  --muted: #5f5378;
+  --accent: #6b4a94;
+  --accent-strong: #4e356e;
+  --accent-soft: rgba(107, 74, 148, 0.11);
+  --accent-text: #fbf8ff;
+  --card-head-bg: #6b4a94;
+  --card-head-bg-active: #5a3d80;
+  --card-head-text: #fbf8ff;
+  --card-head-hover: rgba(17, 10, 28, 0.2);
+  --tabstrip-bg: #4e356e;
+  --tab-text: #efe8f9;
+  --tab-active-bg: #fdfbff;
+  --tab-active-text: #4e356e;
+  --tab-chip-bg: rgba(10, 6, 18, 0.28);
+  --titlebar-bg: #e7def3;
+  --titlebar-text: #1e1530;
+  --titlebar-muted: #3d3154;
+  --titlebar-text-dim: #5f5378;
+  --titlebar-hover: #d8cbea;
+  --titlebar-divider: #b7a5d4;
+  --titlebar-mark: #6b4a94;
+  --btn-primary-bg: #6b4a94;
+  --btn-primary-hover: #5a3d80;
+  --btn-primary-text: #fbf8ff;
+  --go: #2d6847;
+  --go-soft: rgba(45, 104, 71, 0.11);
+  --go-btn: #2d6847;
+  --go-btn-hover: #265a3d;
+  --on-go: #fbf8ff;
+  --stop: #933722;
+  --stop-soft: rgba(184, 69, 42, 0.11);
+  --stop-btn: #b8452a;
+  --stop-btn-hover: #a53c23;
+  --on-stop: #fbf8ff;
+  --warn: #7a5200;
+  --warn-soft: rgba(255, 184, 28, 0.2);
+  --warn-btn: #ffb81c;
+  --warn-btn-hover: #f5ab00;
+  --on-warn: #1e1530;
+  --info: #6b4a94;
+  --info-soft: rgba(107, 74, 148, 0.1);
+  --grid-line: rgba(107, 74, 148, 0.08);
+  --grid-line-strong: rgba(107, 74, 148, 0.22);
+  --field-bg: #eee7f7;
+  --field-tile: #e4daf1;
+  --field-line: #b7a5d4;
+  --series-1: #6a45c4;
+  --series-2: #0f7a70;
+  --series-3: #b8325f;
+  --series-4: #5f7414;
+  --series-5: #a0388f;
+  --series-6: #3f55c0;
+  --series-7: #a3540e;
+  --series-8: #7a6540;
+  --overlay: rgba(30, 21, 48, 0.4);
+  --scroll-thumb: #c5b6de;
+  --scroll-thumb-hover: #9f8bc4;
+  --bg-glow: rgba(107, 74, 148, 0.08);
+  /* --paper-grain is set once, in the dark block, and reads this --bg-glow. */
+  --icon-check: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3.6 8.4l2.9 2.9 5.9-6.2' fill='none' stroke='%23fbf8ff' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  --shadow-1: 0 1px 2px rgba(46, 27, 77, 0.08), 0 2px 6px rgba(46, 27, 77, 0.06);
+  --shadow-2: 0 2px 4px rgba(46, 27, 77, 0.09), 0 8px 20px rgba(46, 27, 77, 0.12);
+  --shadow-3: 0 6px 14px rgba(46, 27, 77, 0.13), 0 22px 56px rgba(46, 27, 77, 0.22);
+  --route-red: #b3261e;
+  --route-blue: #2a58b8;
+  --route-intake: #1d6b3f;
+  --route-score: #7f5700;
+  --route-wait: #5c566b;
+  --route-error: #a14800;
+  --pose-fix: #0b6e4b;
+  --pose-odo: #9a4a00;
+  --shadow: 0 2px 4px rgba(46, 27, 77, 0.09), 0 8px 20px rgba(46, 27, 77, 0.12);
+  --focus-ring: 0 0 0 2px var(--bg), 0 0 0 4px var(--accent); /* Kinetic resolves it to 0 0 0 2px #f6f2fb, 0 0 0 4px #6b4a94 */
+  --focus-ring-head: inset 0 0 0 2px #fbf8ff;
+  --tabstrip-tool-text: #efe8f9;
+  --tabstrip-tool-line: #efe8f9;
+  --tabstrip-tool-hover: rgba(17, 10, 28, 0.2);
+  --tabstrip-tool-on: #fdfbff;
+  --tabstrip-tool-on-thumb: #4e356e;
+  --tabstrip-tool-on-text: #4e356e;
+  --tabstrip-tool-warn: #ffb81c;
+  --tabstrip-tool-ring: #efe8f9;
+
+  --btn-primary-border: var(--btn-primary-bg);
+  --btn-primary-border-hover: var(--btn-primary-hover);
+
+  --tally-program: var(--stop-btn);
+  --on-tally-program: var(--on-stop);
+  --tally-preview: var(--go-btn);
+  --on-tally-preview: var(--on-go);
+
+  --red-ink: #b3261e;
+  --red-soft: rgba(237, 28, 36, .1);
+  --blue-ink: #2a58b8;
+  --blue-soft: rgba(0, 102, 179, .1);
+}
+
+/* Graphite, the other theme (Settings > Appearance). Dark mode.
+   Chosen with <html data-theme-colors="graphite">; with no attribute the app is Iris.
+   The Graphite blocks come after the Iris blocks, so they win. Tokens only Iris defines keep their Iris value. */
+:root[data-theme-colors='graphite'] {
+  color-scheme: dark;
+
+  /* Surfaces, deepest to lightest: titlebar, bg-2, bg, panel, panel-2, panel-hover */
+  --bg: #1c2126;          /* Graphite: window */
+  --bg-2: #161a1e;        /* nav, bars, input wells */
+  --panel: #222830;       /* cards */
+  --panel-2: #282f36;     /* raised, table head, default button */
+  --panel-hover: #313941; /* hover fill */
+
+  /* Rules */
+  --border: rgba(122, 117, 108, .35);        /* Stone 35%: decorative hairline on dark */
+  --border-strong: rgba(122, 117, 108, .6);  /* card hover, default buttons */
+  --border-input: #99948a;                   /* control edge, 3:1 on every dark surface */
+
+  /* Text */
+  --text: #f7f4ef;   /* Paper */
+  --text-2: #d6d1c8;
+  --muted: #b3ada4;  /* captions, placeholders; not Stone */
+
+  /* Accent */
+  --accent: #b79ce0;          /* Iris Light lifted (C8) */
+  --accent-strong: #cbb6ee;
+  --accent-soft: rgba(183, 156, 224, .12);  /* .12 holds --accent at 4.5:1 over --panel-2 */
+  --accent-text: #1c2126;     /* text on a solid --accent fill */
+  --focus: #a98cd1;           /* Iris Light: focus ring on dark */
+
+  /* Chrome */
+  --card-head-bg: #4e356e;          /* Iris Deep (C7) */
+  --card-head-bg-active: #6b4a94;
+  --card-head-text: #f7f4ef;
+  --card-head-hover: rgba(17, 20, 24, .24);
+  --tabstrip-bg: #4e356e;
+  --tab-text: #e9e0f7;
+  --tab-active-bg: #f7f4ef;
+  --tab-active-text: #4e356e;
+  --tab-chip-bg: rgba(10, 12, 14, .28);
+
+  /* Title bar: neutral, never theme-colored. Mirror in OpenArena apps/desktop/src/titlebar.ts (section 3.2). */
+  --titlebar-bg: #111418;
+  --titlebar-text: #f7f4ef;
+  --titlebar-muted: #d6d1c8;
+  --titlebar-text-dim: #b3ada4;
+  --titlebar-hover: #1f2429;
+  --titlebar-divider: #545350;
+  --titlebar-mark: #a98cd1;
+
+  /* Buttons */
+  --btn-primary-bg: #4e356e;       /* Iris Deep (C3) */
+  --btn-primary-border: #a98cd1;   /* Iris Light edge, dark only; also the inset edge of selected Iris Deep fills (section 4) */
+  --btn-primary-border-hover: #a98cd1;
+  --btn-primary-hover: #6b4a94;    /* Iris */
+  --btn-primary-text: #f7f4ef;
+  --go-btn: #7cc69a;
+  --go-btn-hover: #92d3ac;
+  --on-go: #1c2126;
+  --stop-btn: #b8452a;
+  --stop-btn-hover: #a53c23;
+  --on-stop: #f7f4ef;
+  --warn-btn: #ffb81c;
+  --warn-btn-hover: #ffc640;
+  --on-warn: #1c2126;
+
+  /* Status text and soft fills (Kinetic's dark values, with the soft fills lowered for Graphite) */
+  --go: #7cc69a;
+  --go-soft: rgba(124, 198, 154, .15);
+  --stop: #f08e77;
+  --stop-soft: rgba(240, 142, 119, .13);
+  --warn: #ffb81c;
+  --warn-soft: rgba(255, 184, 28, .14);
+  --info: #b79ce0;
+  --info-soft: rgba(183, 156, 224, .12);
+
+  /* Canvas and misc */
+  --grid-line: rgba(122, 117, 108, .10);
+  --grid-line-strong: rgba(122, 117, 108, .22);
+  --field-bg: #191d22;    /* field canvas: mat */
+  --field-tile: #222830;  /* field canvas: tiles */
+  --field-line: #4b4b49;  /* field canvas: tile seams, decorative */
+  --overlay: rgba(10, 12, 14, .62);
+  --scroll-thumb: #3d454e;
+  --scroll-thumb-hover: #59626c;
+  --shadow-3: 0 12px 32px rgba(8, 10, 12, .5); /* menus, modals, and the narrow-window nav overlay only (C5) */
+
+  /* Chart series (Kinetic's dark set; 4.46:1 or better on every dark surface) */
+  --series-1: #b99cf5;
+  --series-2: #4fc8bd;
+  --series-3: #f2799c;
+  --series-4: #b5d65e;
+  --series-5: #e693d8;
+  --series-6: #8fa3f5;
+  --series-7: #efab5f;
+  --series-8: #d9c49c;
+
+  /* Elevation: flat (C5). A transparent zero shadow, not none, so the token still composes in a box-shadow list.
+     These and the lines below also apply in Graphite light, which does not repeat them. */
+  --shadow-1: 0 0 0 0 transparent;
+  --shadow-2: 0 0 0 0 transparent;
+  --shadow: 0 0 0 0 transparent;
+
+  /* Focus */
+  --focus-ring: 0 0 0 2px var(--bg), 0 0 0 4px var(--focus);
+  --focus-ring-head: inset 0 0 0 2px var(--card-head-text);
+
+  /* No glow in Graphite (C6) */
+  --paper-grain: none;
+}
+
+/* Graphite, light mode (Paper surfaces) */
+:root[data-theme-colors='graphite'][data-theme='light'] {
+  color-scheme: light;
+
+  --bg: #f7f4ef;          /* Paper */
+  --bg-2: #efebe4;
+  --panel: #fbf9f6;       /* lighter than Paper, never #fff */
+  --panel-2: #f1ede6;
+  --panel-hover: #e8e3d9;
+
+  --border: #dcd6ca;        /* Hairline: decorative only (1.32:1) */
+  --border-strong: #c2bbae;
+  --border-input: #7a756c;  /* Stone: control edge, 3:1 on every light surface */
+
+  --text: #1c2126;   /* Graphite */
+  --text-2: #3a4047;
+  --muted: #575d63;
+
+  --accent: #6b4a94;        /* Iris */
+  --accent-strong: #4e356e;
+  --accent-soft: rgba(107, 74, 148, .11);
+  --accent-text: #f7f4ef;
+  --focus: #6b4a94;
+
+  --card-head-bg: #4e356e;
+  --card-head-bg-active: #6b4a94;
+  --card-head-text: #f7f4ef;
+  --card-head-hover: rgba(17, 20, 24, .2);
+  --tabstrip-bg: #4e356e;
+  --tab-text: #efe8f9;
+  --tab-active-bg: #fbf9f6;
+  --tab-active-text: #4e356e;
+  --tab-chip-bg: rgba(10, 12, 14, .28);
+
+  --titlebar-bg: #eae5dc;
+  --titlebar-text: #1c2126;
+  --titlebar-muted: #3a4047;
+  --titlebar-text-dim: #575d63;
+  --titlebar-hover: #ddd7cc;
+  --titlebar-divider: #c2bbae;
+  --titlebar-mark: #6b4a94;
+
+  --btn-primary-bg: #4e356e;
+  --btn-primary-border: #4e356e;
+  --btn-primary-border-hover: #6b4a94;
+  --btn-primary-hover: #6b4a94;
+  --btn-primary-text: #f7f4ef;
+  --go-btn: #2d6847;
+  --go-btn-hover: #265a3d;
+  --on-go: #f7f4ef;
+  --stop-btn: #b8452a;
+  --stop-btn-hover: #a53c23;
+  --on-stop: #f7f4ef;
+  --warn-btn: #ffb81c;
+  --warn-btn-hover: #f5ab00;
+  --on-warn: #1c2126;
+
+  --go: #2d6847;
+  --go-soft: rgba(45, 104, 71, .11);
+  --stop: #933722;
+  --stop-soft: rgba(184, 69, 42, .11);
+  --warn: #7a5200;
+  --warn-soft: rgba(255, 184, 28, .2);
+  --info: #6b4a94;
+  --info-soft: rgba(107, 74, 148, .1);
+
+  --grid-line: rgba(122, 117, 108, .10);
+  --grid-line-strong: rgba(122, 117, 108, .24);
+  --field-bg: #efebe4;
+  --field-tile: #e4dfd4;
+  --field-line: #c2bbae;
+  --overlay: rgba(28, 33, 38, .4);
+  --scroll-thumb: #c9c2b6;
+  --scroll-thumb-hover: #a39c90;
+  --shadow-3: 0 12px 32px rgba(28, 33, 38, .18);
+
+  --series-1: #6a45c4;
+  --series-2: #0f7a70;
+  --series-3: #b8325f;
+  --series-4: #5f7414;
+  --series-5: #a0388f;
+  --series-6: #3f55c0;
+  --series-7: #a3540e;
+  --series-8: #7a6540;
+}
+
+/* Base */
+html, body {
+  color: var(--text);
+  font-family: var(--font-ui);
+  font-size: var(--t-base);
+  line-height: 1.5;
+  font-feature-settings: 'cv11', 'ss01';
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+html { background-color: var(--bg); }
+/* The Iris glow (C6): always on in Iris; --paper-grain is none in Graphite.
+   .shell, .app, and .main have no background. The title bar and the nav are opaque over it. */
+body {
+  background-color: var(--bg);
+  background-image: var(--paper-grain);
+  background-attachment: fixed;
+  background-repeat: no-repeat;
+}
+::selection { background: var(--iris); color: var(--paper); } /* Kinetic's selection; Paper on Iris 6.31 */
+
+/* Focus: box-shadow ring plus a transparent outline so forced-colors mode still shows focus */
+:focus-visible { outline: 2px solid transparent; outline-offset: 2px; box-shadow: var(--focus-ring); }
+
+/* Scrollbars (Kinetic's pattern and thumb radius) */
+::-webkit-scrollbar { width: 12px; height: 12px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb {
+  background: var(--scroll-thumb);
+  border: 3px solid transparent;
+  background-clip: padding-box;
+  border-radius: var(--radius-pill);
+  min-height: 36px;
+}
+::-webkit-scrollbar-thumb:hover { background-color: var(--scroll-thumb-hover); }
+
+@media (prefers-reduced-motion: reduce) {
+  :root { --dur-fast: 0.01ms; --dur: 0.01ms; --dur-slow: 0.01ms; --dur-move: 0.01ms; }
+}

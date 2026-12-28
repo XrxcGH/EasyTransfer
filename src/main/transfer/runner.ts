@@ -104,10 +104,10 @@ export class TransferRunner {
     this.stopWaitingForInternet()
     const { active } = this
     if (active?.id === id) {
-      this.end(active, 'cancelled', null)
+      this.end(active, 'canceled', null)
       await active.done
     } else if (['planned', 'paused'].includes(this.options.store.transfers.get(id).state)) {
-      this.settle(id, 'cancelled', null)
+      this.settle(id, 'canceled', null)
     }
   }
 
@@ -140,8 +140,8 @@ export class TransferRunner {
   }
 
   private end(active: Active, state: TransferState, reason: PauseReason | null): void {
-    // Cancelling wins over a pause that is already under way.
-    if (!active.ending || state === 'cancelled') active.ending = { state, reason }
+    // Canceling wins over a pause that is already under way.
+    if (!active.ending || state === 'canceled') active.ending = { state, reason }
     active.stop.abort()
   }
 

@@ -87,7 +87,7 @@ export async function check(label, fn) {
 }
 export function assert(ok, message) { if (!ok) throw new Error(message) }
 
-// Replaces names, IDs and checksums so a saved reply can be published.
+// Replaces names, IDs, and checksums so a saved reply can be published.
 export function saveFixture(file, entries) {
   const code = (v) => 'x' + createHash('sha256').update(String(v)).digest('hex').slice(0, 12)
   const names = new Map()

@@ -18,7 +18,7 @@ const by = (list: SourceEntry[], name: string): SourceEntry[] => list.filter((e)
 const driveFolder = entry({ kind: 'folder', key: 'top', location: { fs: 'acct,show_all_gdocs=true,root_folder_id=top:', remote: '', id: 'top' } })
 const listDrive = () => drive.list(fakeClient(() => ({ list: fixture('drive') })), driveFolder)
 
-test('Drive starts with My Drive, Shared with me and each shared drive', async () => {
+test('Drive starts with My Drive, Shared with me, and each shared drive', async () => {
   const client = fakeClient(() => ({ result: [{ id: 'sd1', name: 'Community' }] }))
   const roots = await drive.roots(client, 'acct')
   expect(roots.map((r) => r.name)).toEqual(['My Drive', 'Shared with me', 'Community'])
@@ -92,7 +92,7 @@ test('Dropbox lists team folders and the member folder from the top', async () =
   expect(client.calls[0]?.params).toMatchObject({ fs: 'acct:/', remote: '' })
 })
 
-test('Dropbox reads files, folders and Paper', async () => {
+test('Dropbox reads files, folders, and Paper', async () => {
   const folder = entry({ kind: 'folder', location: { fs: 'acct:/', remote: 'Marketing', id: null } })
   const list = await dropbox.list(fakeClient(() => ({ list: fixture('dropbox') })), folder)
   expect(list.map((e) => [e.name, e.kind])).toEqual([['Team Files', 'folder'], ['logo.png', 'file'], ['Notes', 'paper']])
