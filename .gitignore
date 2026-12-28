@@ -1,0 +1,10 @@
+node_modules/
+out/
+dist/
+resources/rclone/
+scripts/risk/.work/
+.env.local
+.superpowers/
+*.log
+test-results/
+playwright-report/
