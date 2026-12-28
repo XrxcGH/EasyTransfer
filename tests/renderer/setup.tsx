@@ -53,7 +53,7 @@ export function fakeApi() {
       exportCsv: vi.fn(async () => true), openFolder: vi.fn(async () => {}), current: vi.fn(async () => null as Progress | null), sizes: vi.fn(async () => ({ bytesDone: 0, bytesKnown: 0 })),
       onProgress: vi.fn((callback: (p: Progress) => void) => { listeners.add(callback); return () => { listeners.delete(callback) } })
     },
-    openLink: vi.fn(async () => {}), setTheme: vi.fn(async () => {})
+    openLink: vi.fn(async () => {}), setMode: vi.fn(async () => {})
   }
   return Object.assign(api as unknown as { [K in keyof typeof api]: (typeof api)[K] } & Api, { send: (p: Progress) => { for (const listener of listeners) listener(p) } })
 }

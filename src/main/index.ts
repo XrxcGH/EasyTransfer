@@ -28,8 +28,8 @@ if (inBackground) app.commandLine.appendSwitch('disable-features', 'CalculateNat
 
 /** The same colors as --titlebar-bg and --titlebar-text in brand/tokens.css. */
 const TITLE_BAR = {
-  iris: { dark: { color: '#0d0914', symbolColor: '#f5f1fb' }, light: { color: '#e7def3', symbolColor: '#1e1530' } },
-  graphite: { dark: { color: '#111418', symbolColor: '#f7f4ef' }, light: { color: '#eae5dc', symbolColor: '#1c2126' } }
+  dark: { color: '#0f1515', symbolColor: '#e8f1f0' },
+  light: { color: '#ffffff', symbolColor: '#14302f' }
 } as const
 
 let window: BrowserWindow | null = null
@@ -42,8 +42,8 @@ const secrets: SecretBox = {
 
 function createWindow(): BrowserWindow {
   const created = new BrowserWindow({
-    title: APP_NAME, width: 1100, height: 760, minWidth: 820, minHeight: 560, show: false, backgroundColor: '#15101f',
-    titleBarStyle: 'hidden', titleBarOverlay: { ...TITLE_BAR.iris.dark, height: 40 },
+    title: APP_NAME, width: 1100, height: 760, minWidth: 820, minHeight: 560, show: false, backgroundColor: '#141a1a',
+    titleBarStyle: 'hidden', titleBarOverlay: { ...TITLE_BAR.dark, height: 40 },
     webPreferences: {
       preload: join(import.meta.dirname, '../preload/index.cjs'),
       contextIsolation: true, sandbox: true, nodeIntegration: false, backgroundThrottling: !inBackground
@@ -120,7 +120,7 @@ async function start(): Promise<void> {
     openPath: (path) => shell.openPath(path),
     openExternal: (url) => shell.openExternal(url),
     onFound: (count) => { send('found', count) },
-    setTheme: (theme, mode) => { if (process.platform === 'win32') window?.setTitleBarOverlay({ ...TITLE_BAR[theme][mode], height: 40 }) },
+    setMode: (mode) => { if (process.platform === 'win32') window?.setTitleBarOverlay({ ...TITLE_BAR[mode], height: 40 }) },
     ...(testing && { ownsLocation: () => true })
   })
   ipcMain.handle(CHANNEL, async (event, method: unknown, args: unknown): Promise<Reply> => {

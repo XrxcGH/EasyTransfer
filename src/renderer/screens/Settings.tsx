@@ -1,11 +1,11 @@
 import { useEffect, useState } from 'react'
 import { version } from '../../../package.json'
 import { APP_NAME } from '../../shared/app-info'
-import type { Api } from '../../shared/ipc'
+import type { Api, Mode } from '../../shared/ipc'
 import type { Account } from '../../shared/types'
 import { AppMark, Endorsement } from '../components/Marks'
 import { ProblemNote } from '../components/ProblemNote'
-import { applyTheme, savedTheme, type Look } from '../theme'
+import { applyMode, savedMode } from '../theme'
 import { useTask } from '../use-task'
 
 /** The number goes up when the accounts change, because a sign-in can finish while this is open. */
@@ -13,10 +13,9 @@ export function Settings({ api, changes, onAccounts }: { api: Api; changes: numb
   const [accounts, setAccounts] = useState<Account[] | null>(null)
   const { problem, run } = useTask()
   useEffect(() => { void run(async () => { setAccounts(await api.accounts.list()) }) }, [changes])
-  const [look, setLook] = useState(savedTheme)
-  const change = (next: Look): void => { setLook(next); applyTheme(next, api) }
-  const choice = (group: string, label: string, chosen: boolean, next: Look) =>
-    <label className="check"><input type="radio" name={group} checked={chosen} onChange={() => { change(next) }} /> {label}</label>
+  const [mode, setMode] = useState(savedMode)
+  const choice = (label: string, value: Mode) =>
+    <label className="check"><input type="radio" name="mode" checked={mode === value} onChange={() => { setMode(value); applyMode(value, api) }} /> {label}</label>
 
   return (
     <>
@@ -33,13 +32,9 @@ export function Settings({ api, changes, onAccounts }: { api: Api; changes: numb
       <section className="card">
         <h2 className="card-head">Appearance</h2>
         <div className="card-body">
-          <fieldset><legend>Theme</legend>
-            {choice('theme', 'Iris', look.theme === 'iris', { ...look, theme: 'iris' })}
-            {choice('theme', 'Graphite', look.theme === 'graphite', { ...look, theme: 'graphite' })}
-          </fieldset>
           <fieldset><legend>Mode</legend>
-            {choice('mode', 'Dark', look.mode === 'dark', { ...look, mode: 'dark' })}
-            {choice('mode', 'Light', look.mode === 'light', { ...look, mode: 'light' })}
+            {choice('Dark', 'dark')}
+            {choice('Light', 'light')}
           </fieldset>
         </div>
       </section>
@@ -55,7 +50,7 @@ export function Settings({ api, changes, onAccounts }: { api: Api; changes: numb
             </div>
           </div>
           <p>{APP_NAME} is open source under the Apache License 2.0. It uses rclone (MIT License) to copy files, and Electron, React, yauzl, and Zod (MIT License).</p>
-          <p>The Archivo, Inter, and Spline Sans Mono typefaces are under the SIL Open Font License 1.1. The full notices are in the app's licenses folder.</p>
+          <p>The Hanken Grotesk typeface is under the SIL Open Font License 1.1. The full notices are in the app's licenses folder.</p>
           <p className="note">Google Drive, Dropbox, IONOS, and HiDrive are trademarks of their owners, who don't sponsor or endorse this app.</p>
         </div>
       </section>

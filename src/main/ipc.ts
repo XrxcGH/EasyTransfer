@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto'
 import { access } from 'node:fs/promises'
 import { z, type ZodType } from 'zod'
-import type { HistoryRow, Method, Mode, PlanResult, Reply, Theme } from '../shared/ipc'
+import type { HistoryRow, Method, Mode, PlanResult, Reply } from '../shared/ipc'
 import { METHODS, PAGE_SIZE } from '../shared/ipc'
 import type { Account, GoogleFormats, LeaveOut, ScanSummary, Selected, SourceEntry, Transfer } from '../shared/types'
 import type { Accounts } from './accounts'
@@ -32,7 +32,7 @@ export interface ApiDeps {
   onFound(count: number): void
   /** Starts the copying engine again if it stopped. */
   reviveEngine?(): Promise<void>
-  setTheme(theme: Theme, mode: Mode): void
+  setMode(mode: Mode): void
   /** Whether a location belongs to the account. Replaced only in whole-app tests. */
   ownsLocation?(accountId: string, fs: string): boolean
 }
@@ -246,7 +246,7 @@ export function createApi(deps: ApiDeps): { dispatch(method: string, args: unkno
       if (!url || url.protocol !== 'https:' || !LINKS.has(url.hostname) || url.username) throw new UserError("That link can't be opened.")
       await deps.openExternal(url.href)
     }),
-    setTheme: on([z.enum(['iris', 'graphite']), z.enum(['dark', 'light'])], (theme, mode) => { deps.setTheme(theme, mode) })
+    setMode: on([z.enum(['dark', 'light'])], (mode) => { deps.setMode(mode) })
   } satisfies Record<Method, Handler>
 
   return {

@@ -8,7 +8,7 @@ import { History } from './screens/History'
 import { Review } from './screens/Review'
 import { Settings } from './screens/Settings'
 import { Transfer } from './screens/Transfer'
-import { applyTheme, savedTheme } from './theme'
+import { applyMode, savedMode } from './theme'
 import { useTask } from './use-task'
 import { Kept } from './components/Kept'
 import { AppMark } from './components/Marks'
@@ -51,7 +51,7 @@ export function App({ api }: { api: Api }) {
     })
   }, [api, findPaused])
 
-  useEffect(() => { applyTheme(savedTheme(), api) }, [api])
+  useEffect(() => { applyMode(savedMode(), api) }, [api])
 
   if (!screen) return null
   const review = (plan: PlanResult): void => { setReady(null); setScreen({ name: 'review', plan }) }

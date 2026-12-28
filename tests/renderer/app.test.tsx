@@ -85,6 +85,18 @@ test('settings shows an account whose sign-in finishes while it is open, and one
   expect(await screen.findByText('Team files (sign in again)', { selector: 'li' })).toBeTruthy()
 })
 
+test('settings offers one look in dark or light, and remembers the choice', async () => {
+  const api = withFiles()
+  const { user } = show(<App api={api} />)
+  await box()
+  await user.click(nav('Settings'))
+  expect((await screen.findAllByRole('radio')).map((r) => r.parentElement!.textContent.trim())).toEqual(['Dark', 'Light'])
+  await user.click(screen.getByRole('radio', { name: 'Light' }))
+  expect([document.documentElement.dataset.theme, localStorage.getItem('filefall.mode')]).toEqual(['light', 'light'])
+  expect(api.setMode).toHaveBeenLastCalledWith('light')
+  localStorage.clear()
+})
+
 test('settings offers to connect the first account', async () => {
   const api = withFiles()
   api.accounts.list.mockResolvedValue([])

@@ -2,7 +2,6 @@ import type {
   Account, DuplicatePage, FilePage, FileQuery, GoogleFormats, ItemState, LeaveOut, PauseReason, PlannedItem, PlanSummary, Progress, ReportSummary, ScanFile, ScanRow, ScanSummary, ScanTotal, Selected, ServiceId, SourceEntry, TransferState, TypeRow
 } from './types'
 
-export type Theme = 'iris' | 'graphite'
 export type Mode = 'dark' | 'light'
 
 export interface ServiceInfo { id: ServiceId; name: string; registered: boolean }
@@ -83,7 +82,7 @@ export interface Api {
   }
   openLink(url: string): Promise<void>
   /** Colors the window's own buttons to match. */
-  setTheme(theme: Theme, mode: Mode): Promise<void>
+  setMode(mode: Mode): Promise<void>
 }
 
 /** Everything the window may ask for. The preload script exposes nothing else. */
@@ -92,7 +91,7 @@ export const METHODS = [
   'browse.roots', 'browse.list', 'browse.size', 'plan.chooseFolder', 'plan.freeBytes', 'plan.create', 'plan.cancel',
   'scan.start', 'scan.discard', 'scan.inside', 'scan.files', 'scan.types', 'scan.duplicates', 'scan.sameFiles', 'scan.total', 'scan.exportCsv',
   'transfers.start', 'transfers.pause', 'transfers.resume', 'transfers.cancel', 'transfers.retryFailed', 'transfers.copyAgain',
-  'transfers.history', 'transfers.report', 'transfers.items', 'transfers.exportCsv', 'transfers.openFolder', 'transfers.current', 'transfers.sizes', 'openLink', 'setTheme'
+  'transfers.history', 'transfers.report', 'transfers.items', 'transfers.exportCsv', 'transfers.openFolder', 'transfers.current', 'transfers.sizes', 'openLink', 'setMode'
 ] as const
 export type Method = (typeof METHODS)[number]
 export type Reply = { ok: true; value: unknown } | { ok: false; message: string; details: string }

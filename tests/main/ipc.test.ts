@@ -29,7 +29,7 @@ function api(over: Partial<ApiDeps> = {}) {
     accounts: { connect: vi.fn(), reconnect: vi.fn(), remove: vi.fn(), markNeedsSignIn: vi.fn(), refresh: vi.fn() },
     providers: { drive: treeProvider({ Top: [file] }), dropbox: { ...treeProvider({}), service: 'dropbox', registered: false } },
     chooseFolder: () => Promise.resolve(parent), chooseSaveFile: () => Promise.resolve(null), openPath: vi.fn(() => Promise.resolve()),
-    openExternal, onFound: () => {}, setTheme: () => {}, ...over
+    openExternal, onFound: () => {}, setMode: () => {}, ...over
   })
   return { call: a.dispatch, runner, openExternal }
 }
@@ -144,6 +144,14 @@ test('opens only web pages of the services', async () => {
     expect(await call('openLink', [bad])).toMatchObject({ ok: false })
   }
   expect(openExternal).toHaveBeenCalledTimes(2)
+})
+
+test('the mode is only ever dark or light', async () => {
+  const setMode = vi.fn()
+  const { call } = api({ setMode })
+  for (const mode of ['dark', 'light']) expect(await call('setMode', [mode])).toMatchObject({ ok: true })
+  for (const bad of [['blue'], [''], [], ['dark', 'light']]) expect(await call('setMode', bad)).toMatchObject({ ok: false })
+  expect(setMode.mock.calls).toEqual([['dark'], ['light']])
 })
 
 test('an account in use cannot be removed', async () => {

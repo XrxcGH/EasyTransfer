@@ -38,9 +38,6 @@ test('copies a tree as planned and accounts for all of it', async () => {
     await page.getByRole('button', { name: 'Open My Drive' }).click()
     await page.getByRole('checkbox', { name: 'Choose Notes' }).check()
     await page.screenshot({ path: `${process.env.SHOTS}/light.png` })
-    await page.getByRole('button', { name: 'Settings' }).click()
-    await page.getByRole('radio', { name: 'Graphite' }).check()
-    await page.screenshot({ path: `${process.env.SHOTS}/graphite.png` })
   }
 
   const copy = snapshot(saved(f))

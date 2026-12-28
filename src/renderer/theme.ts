@@ -1,19 +1,14 @@
-import type { Api, Mode, Theme } from '../shared/ipc'
+import type { Api, Mode } from '../shared/ipc'
 
-export interface Look { theme: Theme; mode: Mode }
+const KEY = 'filefall.mode' // public/theme.js reads it too
 
-/** Iris in Dark mode, unless this computer has a saved choice. */
-export const savedTheme = (): Look => ({
-  theme: localStorage.getItem('easytransfer.themeColors') === 'graphite' ? 'graphite' : 'iris',
-  mode: localStorage.getItem('easytransfer.theme') === 'light' ? 'light' : 'dark'
-})
+/** Dark, unless this computer has a saved choice. */
+export const savedMode = (): Mode => (localStorage.getItem(KEY) === 'light' ? 'light' : 'dark')
 
-export function applyTheme({ theme, mode }: Look, api: Api): void {
-  localStorage.setItem('easytransfer.themeColors', theme)
-  localStorage.setItem('easytransfer.theme', mode)
+export function applyMode(mode: Mode, api: Api): void {
+  localStorage.setItem(KEY, mode)
   const { dataset, style } = document.documentElement
   dataset.theme = mode
   style.colorScheme = mode
-  if (theme === 'graphite') dataset.themeColors = theme; else delete dataset.themeColors
-  void api.setTheme(theme, mode).catch(() => {})
+  void api.setMode(mode).catch(() => {})
 }
