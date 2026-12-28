@@ -22,6 +22,12 @@ export interface SourceEntry {
   webUrl: string | null
 }
 
+/** A ticked file or folder, with the folders above it from the top down. */
+export interface Selected {
+  entry: SourceEntry
+  parents: SourceEntry[]
+}
+
 export interface Account {
   id: string
   service: ServiceId
@@ -62,7 +68,7 @@ export type TransferState = 'planned' | 'running' | 'paused' | 'cancelled' | 'fi
 export interface Transfer {
   id: string
   accountId: string
-  selection: SourceEntry[]
+  selection: Selected[]
   destRoot: string
   formats: GoogleFormats
   state: TransferState
