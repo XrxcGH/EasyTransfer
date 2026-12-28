@@ -85,6 +85,13 @@ test('asks before canceling', async () => {
   expect(api.transfers.cancel).toHaveBeenCalledWith('t1')
 })
 
+test('says that a file only partly copied starts again after a pause', async () => {
+  const api = fakeApi()
+  api.transfers.history.mockResolvedValue([row({ state: 'paused', pauseReason: 'user' })])
+  show(<Transfer api={api} id="t1" again={again()} />)
+  expect(await screen.findByText('Paused. Finished files are safe. A file that was only partly copied starts again.')).toBeTruthy()
+})
+
 test('says Finished only when nothing needs attention', async () => {
   show(<Transfer api={fakeApi()} id="t1" again={again()} />)
   expect((await screen.findByRole('heading', { level: 1 })).textContent).toBe('Finished')

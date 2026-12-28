@@ -1,6 +1,6 @@
 # Install EasyTransfer
 
-Get the installer only from your own team or from this repository's Releases page.
+Get the installer only from this repository's Releases page. It includes everything the app needs.
 
 ## Windows
 

@@ -1,12 +1,12 @@
 # Connect an account
 
-1. In EasyTransfer, open **Accounts** and choose Google Drive, Dropbox, or IONOS HiDrive.
+1. In EasyTransfer, open **Accounts**, or **Settings > Connect an account**, and choose Google Drive, Dropbox, or IONOS HiDrive.
 2. Your web browser opens. Sign in there. EasyTransfer never sees your password.
 3. Allow access, then return to EasyTransfer.
 
 ## "Google hasn't verified this app"
 
-This is expected. Google shows it for apps that haven't gone through its public review, and EasyTransfer is made for a small team. Continue only if you got EasyTransfer from your own team: choose **Advanced**, then **Go to EasyTransfer**.
+This is expected. Google shows it for apps that haven't gone through its public review yet. Continue only if you got EasyTransfer from this repository's Releases page: choose **Advanced**, then **Go to EasyTransfer**.
 
 ## What each service allows EasyTransfer to do
 
