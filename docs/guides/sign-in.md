@@ -24,4 +24,4 @@ Some organizations choose which apps their members may use. Send your administra
 
 ## Being asked to sign in again
 
-This can happen if you change your password, remove EasyTransfer from your account, or don't use a HiDrive account for 60 days. Choose **Sign in again**. Your history and unfinished copies are kept.
+This can happen if you change your password, remove EasyTransfer from your account, or don't use a HiDrive account for 60 days. Choose **Sign in again**, and use the same account as before. If you pick a different one, nothing changes, and you can connect it as a new account. Your history and unfinished copies are kept.

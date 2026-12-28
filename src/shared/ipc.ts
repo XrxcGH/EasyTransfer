@@ -28,7 +28,10 @@ export interface Api {
     connect(service: ServiceId, label: string): Promise<Account>
     cancelConnect(): Promise<void>
     reconnect(id: string): Promise<Account>
-    remove(id: string): Promise<void>
+    /** How many paused copies would be left without this account. */
+    paused(id: string): Promise<number>
+    /** Refuses if paused copies need the account, unless they may be canceled. */
+    remove(id: string, cancelPaused: boolean): Promise<void>
   }
   browse: {
     roots(accountId: string): Promise<SourceEntry[]>
@@ -64,7 +67,7 @@ export interface Api {
 
 /** Everything the window may ask for. The preload script exposes nothing else. */
 export const METHODS = [
-  'accounts.services', 'accounts.list', 'accounts.connect', 'accounts.cancelConnect', 'accounts.reconnect', 'accounts.remove',
+  'accounts.services', 'accounts.list', 'accounts.connect', 'accounts.cancelConnect', 'accounts.reconnect', 'accounts.paused', 'accounts.remove',
   'browse.roots', 'browse.list', 'browse.size', 'plan.chooseFolder', 'plan.create', 'plan.cancel',
   'transfers.start', 'transfers.pause', 'transfers.resume', 'transfers.cancel', 'transfers.retryFailed', 'transfers.copyAgain',
   'transfers.history', 'transfers.report', 'transfers.items', 'transfers.exportCsv', 'transfers.openFolder', 'transfers.current', 'openLink', 'setTheme'
