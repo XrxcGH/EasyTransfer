@@ -14,6 +14,8 @@ interface Props { api: Api; id: string; again: CopyAgain }
 export function Transfer({ api, id, again }: Props) {
   const [row, setRow] = useState<HistoryRow | null>(null)
   const [progress, setProgress] = useState<Progress | null>(null)
+  /** Goes up whenever the copy stops. A quick retry goes from finished to finished, and still needs a new report. */
+  const [stops, setStops] = useState(0)
   const { problem, run } = useTask()
   const refresh = useCallback(() => run(async () => {
     const latest = await api.transfers.current()
@@ -22,12 +24,13 @@ export function Transfer({ api, id, again }: Props) {
   }), [api, id, run])
 
   useEffect(() => {
-    let last: string | null = null
     void refresh()
     return api.transfers.onProgress((p) => {
       if (p.transferId !== id) return
       setProgress(p)
-      if (p.state !== last) { last = p.state; if (p.state !== 'running') void refresh() }
+      if (p.state === 'running') return
+      setStops((n) => n + 1)
+      void refresh()
     })
   }, [api, id, refresh])
 
@@ -35,7 +38,7 @@ export function Transfer({ api, id, again }: Props) {
   const now = progress ? { ...row, state: progress.state, pauseReason: progress.pauseReason, counts: progress.counts } : row
   return now.state === 'running' || now.state === 'paused' || now.state === 'planned'
     ? <Copying api={api} row={now} progress={progress} refresh={refresh} />
-    : <Report key={now.state} api={api} row={now} again={again} refresh={refresh} />
+    : <Report key={stops} api={api} row={now} again={again} refresh={refresh} />
 }
 
 function Copying({ api, row, progress, refresh }: { api: Api; row: HistoryRow; progress: Progress | null; refresh(): Promise<void> }) {
