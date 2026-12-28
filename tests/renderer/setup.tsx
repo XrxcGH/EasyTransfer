@@ -12,7 +12,7 @@ configure({ asyncUtilTimeout: 5000 }) // the first screen can take over a second
 export const counts = (over: Partial<Record<ItemState, number>> = {}): Record<ItemState, number> =>
   ({ pending: 0, copying: 0, copied: 0, skipped: 0, unsupported: 0, failed: 0, ...over })
 export const planSummary = (over: Partial<PlanSummary> = {}): PlanSummary => ({
-  files: 3, folders: 1, knownBytes: 5_000_000, unknownSizes: 0, freeBytes: 9e9, toCopy: 4, unchanged: 0, converted: 0, renamed: 0,
+  files: 3, folders: 1, knownBytes: 5_000_000, unknownSizes: 0, freeBytes: 9e9, toCopy: 4, leftOut: 0, unchanged: 0, converted: 0, renamed: 0,
   unsupported: 0, unreadable: 0, unrecordedFilesPresent: false, ...over
 })
 export const planResult = (over: Partial<PlanSummary> = {}): PlanResult => ({ transferId: 't1', destRoot: 'D:/Backups/Team files 2026', summary: planSummary(over) })
@@ -21,7 +21,7 @@ export const progress = (over: Partial<Progress> = {}): Progress => ({
   bytesPerSecond: 5e5, current: ['Top/a.txt'], ...over
 })
 export const report = (over: Partial<ReportSummary> = {}): ReportSummary => ({
-  counts: counts({ copied: 4 }), converted: 0, renamed: 0, bytes: 5e6, checks: { verified: 4, sizeMatched: 0, exported: 0 }, ...over
+  counts: counts({ copied: 4 }), converted: 0, renamed: 0, bytes: 5e6, leftOut: 0, checks: { verified: 4, sizeMatched: 0, exported: 0 }, ...over
 })
 export const again = (over: Partial<CopyAgain> = {}): CopyAgain => ({ id: null, busy: false, found: 0, problem: null, start: () => {}, clear: () => {}, ...over })
 export const row = (over: Partial<HistoryRow> = {}): HistoryRow => ({
@@ -40,7 +40,12 @@ export function fakeApi() {
       connect: vi.fn(), cancelConnect: vi.fn(async () => {}), reconnect: vi.fn(async () => ({ id: 'a1', service: 'drive', label: 'Team files', status: 'ok' })), paused: vi.fn(async () => 0), remove: vi.fn(async () => {})
     },
     browse: { roots: vi.fn(async () => []), list: vi.fn(async () => []), size: vi.fn(async () => null) },
-    plan: { chooseFolder: vi.fn(async () => 'D:/Backups'), create: vi.fn(async () => planResult()), cancel: vi.fn(async () => {}), onFound: vi.fn(never) },
+    scan: {
+      start: vi.fn(async () => ({ files: 0, folders: 0, bytes: 0, unknownSizes: 0, unreadable: 0 })), discard: vi.fn(async () => {}), inside: vi.fn(async () => []),
+      files: vi.fn(async () => ({ rows: [], total: 0, bytes: 0 })), types: vi.fn(async () => []), duplicates: vi.fn(async () => ({ groups: [], total: 0, spare: 0 })),
+      sameFiles: vi.fn(async () => []), total: vi.fn(async () => ({ files: 0, bytes: 0, unknownSizes: 0, missing: 0 })), exportCsv: vi.fn(async () => true)
+    },
+    plan: { chooseFolder: vi.fn(async () => 'D:/Backups'), freeBytes: vi.fn(async () => 9e9), create: vi.fn(async () => planResult()), cancel: vi.fn(async () => {}), onFound: vi.fn(never) },
     transfers: {
       start: vi.fn(async () => {}), pause: vi.fn(async () => {}), resume: vi.fn(async () => {}), cancel: vi.fn(async () => {}), retryFailed: vi.fn(async () => {}),
       copyAgain: vi.fn(async () => planResult()), history: vi.fn(async () => [row()]), report: vi.fn(async () => report()), items: vi.fn(async () => []),

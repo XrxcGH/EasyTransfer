@@ -29,7 +29,7 @@ test('adds up everything that was planned', () => {
   const s = summary(store, 't1')
   expect(s).toEqual({
     counts: { pending: 0, copying: 0, copied: 3, skipped: 1, unsupported: 1, failed: 1 },
-    converted: 1, renamed: 1, bytes: 12, checks: { verified: 1, sizeMatched: 1, exported: 2 }
+    converted: 1, renamed: 1, bytes: 12, leftOut: 0, checks: { verified: 1, sizeMatched: 1, exported: 2 }
   })
   expect(Object.values(s.counts).reduce((x, y) => x + y)).toBe(6)
 })

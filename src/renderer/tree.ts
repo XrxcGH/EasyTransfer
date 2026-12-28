@@ -34,11 +34,17 @@ export class Tree {
     return new Tree(fresh.nodes, fresh.children, new Set([...this.ticked].filter((t) => !gone.some((id) => t === id || t.startsWith(`${id}\n`)))))
   }
 
+  has(id: string): boolean { return this.nodes.has(id) }
+  get tickedIds(): string[] { return [...this.ticked] }
   entry(id: string): SourceEntry { return this.nodes.get(id)!.entry }
   /** Undefined until the folder has been opened. */
   childrenOf(id: string): readonly string[] | undefined { return this.children.get(id) }
 
   private above(id: string): string[] {
+    if (!this.nodes.has(id)) { // from a scan list, in a folder that hasn't been opened
+      const keys = id.split('\n')
+      return keys.slice(1).map((_, n) => keys.slice(0, n + 1).join('\n'))
+    }
     const chain: string[] = []
     for (let at = this.nodes.get(id)?.parent ?? null; at !== null; at = this.nodes.get(at)?.parent ?? null) chain.unshift(at)
     return chain

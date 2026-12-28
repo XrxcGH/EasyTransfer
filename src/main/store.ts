@@ -25,8 +25,8 @@ export interface Store {
     every(id: string): Iterable<PlannedItem>
     counts(id: string): Record<ItemState, number>
     sizes(id: string): { bytesDone: number; bytesKnown: number }
-    /** Totals over the copied items. */
-    copied(id: string): Omit<ReportSummary, 'counts'>
+    /** Totals over the copied items, and how many the person's filter left out. */
+    totals(id: string): Omit<ReportSummary, 'counts'>
     pending(id: string): Iterable<PlannedItem>
     /** Removes plans that were reviewed but never started. */
     removeDrafts(): void
@@ -92,6 +92,8 @@ export function openStore(file: string): Store {
       FROM (SELECT state, json_extract(json, '$.entry.size') AS size FROM items WHERE transfer = ?)`),
     copied: db.prepare(`SELECT TOTAL(json_extract(json, '$.entry.size')) AS bytes, TOTAL(json_extract(json, '$.outputs[0].format') <> 'original') AS converted,
       TOTAL(json_extract(json, '$.notes') LIKE '%"Saved as%') AS renamed FROM items WHERE transfer = ? AND state = 'copied'`),
+    // Nothing else is skipped without naming the copy that is already there.
+    leftOut: db.prepare("SELECT COUNT(*) AS leftOut FROM items WHERE transfer = ? AND state = 'skipped' AND json_array_length(json, '$.outputs') = 0"),
     checks: db.prepare(`SELECT json_extract(o.value, '$.check') AS result, COUNT(*) AS n FROM items, json_each(items.json, '$.outputs') AS o
       WHERE transfer = ? AND state = 'copied' GROUP BY result`),
     counts: db.prepare('SELECT state, COUNT(*) AS n FROM items WHERE transfer = ? GROUP BY state'),
@@ -146,11 +148,12 @@ export function openStore(file: string): Store {
         const { done, known } = q.sizes.get(id) as { done: number; known: number }
         return { bytesDone: done, bytesKnown: known }
       },
-      copied(id) {
+      totals(id) {
         const checks: Record<CheckResult, number> = { verified: 0, sizeMatched: 0, exported: 0 }
         for (const { result, n } of q.checks.all(id) as { result: CheckResult | null; n: number }[]) if (result) checks[result] = n
         const { bytes, converted, renamed } = q.copied.get(id) as { bytes: number; converted: number; renamed: number }
-        return { bytes, converted, renamed, checks }
+        const { leftOut } = q.leftOut.get(id) as { leftOut: number }
+        return { bytes, converted, renamed, leftOut, checks }
       },
       removeDrafts() { together(() => { q.dropDraftItems.run(); q.dropDrafts.run() }) },
       pending: (id) => pages(q.pending, id)

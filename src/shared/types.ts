@@ -77,6 +77,8 @@ export interface Transfer {
   selection: Selected[]
   destRoot: string
   formats: GoogleFormats
+  /** Missing in copies saved before filters existed. */
+  leaveOut?: LeaveOut
   state: TransferState
   pauseReason: PauseReason | null
   createdAt: string
@@ -89,6 +91,8 @@ export interface PlanSummary {
   unknownSizes: number
   freeBytes: number
   toCopy: number
+  /** Skipped by the person's own filter. */
+  leftOut: number
   unchanged: number
   converted: number
   renamed: number
@@ -113,5 +117,32 @@ export interface ReportSummary {
   converted: number
   renamed: number
   bytes: number
+  /** Counted in "skipped" too. */
+  leftOut: number
   checks: Record<CheckResult, number>
 }
+
+/** Files a copy skips on purpose. */
+export interface LeaveOut { patterns: string[]; types: string[] }
+
+export interface ScanSummary { files: number; folders: number; bytes: number; unknownSizes: number; unreadable: number }
+/** A scanned file or folder. The ID is the keys from the top down, one per line, as in the file tree. */
+export interface ScanRow {
+  id: string; entry: SourceEntry; bytes: number; files: number; unknownSizes: number; unreadable: boolean
+  /** Only some of what is inside was scanned. */
+  partial: boolean
+}
+export interface ScanFile { id: string; path: string; entry: SourceEntry }
+export interface FileQuery {
+  name: string; smallest: number | null; largest: number | null
+  /** Dates as YYYY-MM-DD. "After" includes the day itself, "before" doesn't. */
+  after: string | null; before: string | null
+  type: string | null; sort: 'size' | 'name' | 'newest'
+}
+export interface FilePage { rows: ScanFile[]; total: number; bytes: number }
+export interface TypeRow { type: string; files: number; bytes: number }
+/** "Count" is all of them. "Files" holds only the first page. */
+export interface DuplicateGroup { size: number; count: number; certain: boolean; files: ScanFile[] }
+export interface DuplicatePage { groups: DuplicateGroup[]; total: number; spare: number }
+/** "Missing" counts folders whose contents aren't fully known, and items the scan didn't include. */
+export interface ScanTotal { files: number; bytes: number; unknownSizes: number; missing: number }
