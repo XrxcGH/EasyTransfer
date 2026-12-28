@@ -7,6 +7,7 @@ import type { Api, HistoryRow, PlanResult } from '../../src/shared/ipc'
 import type { ItemState, PlanSummary, Progress, ReportSummary } from '../../src/shared/types'
 
 afterEach(cleanup)
+Element.prototype.scrollIntoView = vi.fn() // jsdom has no layout, so it leaves this out
 configure({ asyncUtilTimeout: 5000 }) // the first screen can take over a second on a slow machine
 
 export const counts = (over: Partial<Record<ItemState, number>> = {}): Record<ItemState, number> =>
