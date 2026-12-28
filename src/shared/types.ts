@@ -60,6 +60,8 @@ export interface PlannedItem {
   state: ItemState
   /** What happened, in plain words: renamed, converted, why it was skipped. */
   notes: string[]
+  /** Raw error text, shown only under "Details". */
+  details?: string[]
 }
 
 export type PauseReason = 'user' | 'signIn' | 'diskFull' | 'dailyLimit' | 'offline' | 'destinationMissing'
