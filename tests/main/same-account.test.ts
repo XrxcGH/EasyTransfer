@@ -66,6 +66,12 @@ test('a sign-in that cannot be identified is not guessed to be the same', async 
   expect(s.tokenOf(id)).toBe('ann')
 })
 
+test('says that paused copies stay behind when the account cannot be checked', async () => {
+  const s = setUp('unknown', 'ann')
+  const { id } = await s.accounts.connect('drive', 'Team', never)
+  await expect(s.accounts.reconnect(id, never)).rejects.toThrow("Its paused copies can't move to the new account.")
+})
+
 test('an account that was never identified is not guessed to be the same', async () => {
   const s = setUp('unknown', 'ann')
   const { id, status } = await s.accounts.connect('drive', 'Team', never)
