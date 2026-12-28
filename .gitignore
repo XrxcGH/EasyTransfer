@@ -8,3 +8,4 @@ scripts/risk/.work/
 *.log
 test-results/
 playwright-report/
+.claude/

@@ -2,9 +2,9 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Build a Windows and Mac app that copies chosen files and folders from Google Drive, Dropbox and HiDrive to a computer, with safe repeat copies and a full report.
+**Goal:** Build a Windows and Mac app that copies chosen files and folders from Google Drive, Dropbox, and HiDrive to a computer, with safe repeat copies and a full report.
 
-**Architecture:** An Electron app whose main process runs a bundled rclone as a private local service. The app plans every item itself, asks rclone to fetch each one to a temporary name, checks it, then moves it into place without overwriting. A local SQLite database holds plans, results and the record of past copies.
+**Architecture:** An Electron app whose main process runs a bundled rclone as a private local service. The app plans every item itself, asks rclone to fetch each one to a temporary name, checks it, then moves it into place without overwriting. A local SQLite database holds plans, results, and the record of past copies.
 
 **Tech Stack:** Electron 45, electron-vite 6, React 19, TypeScript 7, Zod 4, Vitest 5, Playwright 1.66, electron-builder 26, rclone 1.76.1, and Node's built-in `node:sqlite`. If two of these majors turn out to be incompatible, use the newest compatible pair and note it in the README.
 
@@ -14,13 +14,13 @@
 
 ## Global Constraints
 
-- Never change, rename or delete anything at the source. Never overwrite a different file at the destination.
-- Every selected item ends as copied, skipped, unsupported or failed, with a reason. Nothing is missed silently.
+- Never change, rename, or delete anything at the source. Never overwrite a different file at the destination.
+- Every selected item ends as copied, skipped, unsupported, or failed, with a reason. Nothing is missed silently.
 - The product name appears only in `src/shared/app-info.ts` and the packaging config.
 - User-facing text never contains rclone terms or raw errors. Raw errors go under "Details".
 - Only `src/main/engine/` and `src/main/providers/` may refer to rclone.
 - rclone listens on `127.0.0.1` only, on a random free port, with a random username and password for each launch.
-- No telemetry. Tokens and passwords never appear in logs, reports or test fixtures.
+- No telemetry. Tokens and passwords never appear in logs, reports, or test fixtures.
 - Google accounts connect with `drive.readonly`, HiDrive with `ro`. Dropbox has no read-only option in rclone.
 - Never use rclone's shared Google registration.
 - Automated tests never use real accounts.
@@ -30,7 +30,7 @@
 
 - `operations/copyfile` with `_config: {"Immutable": true}` **still overwrote** an existing file. `IgnoreExisting` prevented it, but the app must not rely on either. See Task 9.
 - `RCLONE_CONFIG_PASS` alone leaves a new settings file **in plain text**. Running `rclone config encryption set --config <file>` with the password written twice to standard input encrypts it. Later changes made through the service stay encrypted.
-- `operations/hashsumfile` computes `md5`, `dropbox` and `hidrive` checksums for local files.
+- `operations/hashsumfile` computes `md5`, `dropbox`, and `hidrive` checksums for local files.
 - `operations/copyfile` accepts a different destination name, plus `_async` and `_group`. `core/stats` with that group reports the bytes copied.
 - Requests without the password get HTTP 401. `core/quit` takes about 2 seconds to exit.
 - Node's `fs.link` onto an existing name fails with `EEXIST`.
@@ -41,7 +41,7 @@
 2. Accented names stored in two Unicode forms, common on Macs: treat them as the same name. (Task 7)
 3. A file is edited between scanning and copying: the next repeat copy must notice the edit. (Task 8)
 4. The app is force-quit and reopened: the old rclone must be stopped before a new one starts, and only one app window may run. (Tasks 3 and 12)
-5. A file name starting with `=`, `+`, `-` or `@`: the CSV report must open in Excel as text, not as a formula. (Task 11)
+5. A file name starting with `=`, `+`, `-`, or `@`: the CSV report must open in Excel as text, not as a formula. (Task 11)
 
 ## File Structure
 
@@ -88,14 +88,14 @@ export interface PlannedItem {
   state: ItemState; notes: string[]            // renamed, converted, why skipped
 }
 export type PauseReason = 'user' | 'signIn' | 'diskFull' | 'dailyLimit' | 'offline' | 'destinationMissing'
-export type TransferState = 'planned' | 'running' | 'paused' | 'cancelled' | 'finished'
+export type TransferState = 'planned' | 'running' | 'paused' | 'canceled' | 'finished'
 export interface Transfer {
   id: string; accountId: string; selection: SourceEntry[]; destRoot: string; formats: GoogleFormats
   state: TransferState; pauseReason: PauseReason | null; createdAt: string
 }
 ```
 
-`PlanSummary` (Task 8), `Progress` (Task 10) and `ReportSummary` (Task 11) also live in this file, because the screens use them.
+`PlanSummary` (Task 8), `Progress` (Task 10), and `ReportSummary` (Task 11) also live in this file, because the screens use them.
 
 An item is `copied` only when every output is copied. If one of two exports fails, the item is `failed`, the good output is kept, and the note names the missing format.
 
@@ -105,7 +105,7 @@ An item is `copied` only when every output is copied. If one of two exports fail
 
 **Files:** Create `docs/guides/app-registration.md`, `docs/guides/risk-results.md`, `scripts/risk/{hidrive,dropbox-team,drive-export,drive-duplicates,drive-native-copy}.mjs`, `.env.example`, `.gitignore`
 
-**Interfaces:** Produces anonymized rclone replies in `tests/fixtures/{drive,dropbox,hidrive}/`, used by Task 5. Produces the HiDrive decision: `api`, `webdav` or `excluded`.
+**Interfaces:** Produces anonymized rclone replies in `tests/fixtures/{drive,dropbox,hidrive}/`, used by Task 5. Produces the HiDrive decision: `api`, `webdav`, or `excluded`.
 
 - [ ] **Step 1: Write the registration guide.** Google: create a project, enable the Drive API, set the audience to External and "In production", and create a **Desktop app** client. Dropbox: scoped access, Full Dropbox, redirect `http://localhost:53682/`, and the permissions rclone's Dropbox page lists: `account_info.read`, `files.metadata.write`, `files.content.write`, `files.content.read`, `sharing.write`. rclone asks for write access even though this release only reads, so the sign-in guide must say so. Check the exact screens against current Google and Dropbox pages.
 - [ ] **Step 2: Create `.env.example` and `.gitignore`.** Variables: `EASYTRANSFER_GOOGLE_CLIENT_ID`, `EASYTRANSFER_GOOGLE_CLIENT_SECRET`, `EASYTRANSFER_DROPBOX_APP_KEY`, `EASYTRANSFER_DROPBOX_APP_SECRET`. Ignore `.env.local`, `node_modules`, `out`, `dist`, `resources/rclone`, `scripts/risk/.work`.
@@ -114,15 +114,15 @@ An item is `copied` only when every output is copied. If one of two exports fail
 
 | Script | Must answer |
 |---|---|
-| `hidrive` | Does an IONOS account sign in, list and download with a matching `hidrive` checksum? If not, does WebDAV? |
+| `hidrive` | Does an IONOS account sign in, list, and download with a matching `hidrive` checksum? If not, does WebDAV? |
 | `dropbox-team` | Does `name:/` list both team folders and the member's own folder? Can a team file be downloaded? Is an admin blocked-app error recognizable? |
-| `drive-export` | With `show_all_gdocs=true`, what do Docs, Sheets, Slides, Drawings, Forms and Sites look like in `operations/list`? Does `backend/command` `copyid` with `export_formats=docx` and then `pdf` write to an exact local path? What error does a Doc over 10 MB give? |
-| `drive-duplicates` | Does `operations/list` return both same-named files and both same-named folders, with IDs? Does a `root_folder_id` override list each folder separately? Are Shared with me, shared drives and shortcuts listed? |
+| `drive-export` | With `show_all_gdocs=true`, what do Docs, Sheets, Slides, Drawings, Forms, and Sites look like in `operations/list`? Does `backend/command` `copyid` with `export_formats=docx` and then `pdf` write to an exact local path? What error does a Doc over 10 MB give? |
+| `drive-duplicates` | Does `operations/list` return both same-named files and both same-named folders, with IDs? Does a `root_folder_id` override list each folder separately? Are Shared with me, shared drives, and shortcuts listed? |
 | `drive-native-copy` | Does server-side copy keep a Doc native, personal to Workspace and back? This one needs write access and a throwaway destination account. |
 
 - [ ] **Step 5: Run each script** with `node scripts/risk/<name>.mjs`. Record results, and the date of the Google sign-in, in `risk-results.md`. Eight or more days later, rerun a listing to confirm the sign-in still works.
 - [ ] **Step 6: Decide.** HiDrive fails both ways: exclude it from this release. Team folders don't list, or `copyid` can't write to an exact path: stop and revise Task 5 with the owner.
-- [ ] **Step 7: Check fixtures for real names, emails, IDs and tokens, then commit.**
+- [ ] **Step 7: Check fixtures for real names, emails, IDs, and tokens, then commit.**
 
 ### Task 2: App skeleton and bundled rclone
 
@@ -141,7 +141,7 @@ await expect(verifySha256(fileContainingHello, '0'.repeat(64))).rejects.toThrow(
 
 - [ ] **Step 2: Run `npm test`.** Expected: FAIL, functions missing.
 - [ ] **Step 3: Scaffold and implement.** Download from `https://downloads.rclone.org/v1.76.1/`. Keep the expected checksums in the script, copied from that folder's `SHA256SUMS`. Extract to `resources/rclone/<platform>-<arch>/`. The window uses `contextIsolation: true`, `sandbox: true`, `nodeIntegration: false`, and a content policy that allows no remote content.
-- [ ] **Step 4: Run `npm test`, `npm run typecheck`, `npm run lint` and `npm run build`.** Expected: all pass. `npm run dev` opens a window titled EasyTransfer.
+- [ ] **Step 4: Run `npm test`, `npm run typecheck`, `npm run lint`, and `npm run build`.** Expected: all pass. `npm run dev` opens a window titled EasyTransfer.
 - [ ] **Step 5: Commit.**
 
 ### Task 3: Run and call rclone
@@ -246,9 +246,9 @@ providers: Partial<Record<ServiceId, Provider>>
 - Consumes: `EngineClient`, `Store`, `providers`.
 - Produces: `connect(service: ServiceId, label: string, signal: AbortSignal): Promise<Account>`, `reconnect(id: string, signal: AbortSignal): Promise<Account>`, `remove(id: string): Promise<void>`, `markNeedsSignIn(id: string): void`
 
-- [ ] **Step 1: Write failing tests** with a fake client: a successful connection is saved only after a test listing works; cancelling or a 5-minute timeout calls `config/oauthstop` and leaves no half-made account; `reconnect` keeps the same ID; `remove` deletes the saved sign-in but keeps history; a missing registration gives "This copy of EasyTransfer isn't set up for Google Drive yet."; a blocked app gives text the user can send to their administrator.
+- [ ] **Step 1: Write failing tests** with a fake client: a successful connection is saved only after a test listing works; canceling or a 5-minute timeout calls `config/oauthstop` and leaves no half-made account; `reconnect` keeps the same ID; `remove` deletes the saved sign-in but keeps history; a missing registration gives "This copy of EasyTransfer isn't set up for Google Drive yet."; a blocked app gives text the user can send to their administrator.
 - [ ] **Step 2: Run `npm test -- accounts`.** Expected: FAIL.
-- [ ] **Step 3: Implement** with `config/create`, `config/update` and `config/delete`, using the account ID as the remote name. rclone opens the system browser.
+- [ ] **Step 3: Implement** with `config/create`, `config/update`, and `config/delete`, using the account ID as the remote name. rclone opens the system browser.
 - [ ] **Step 4: Write the sign-in guide**, including what Google's "unverified app" screen looks like and why it appears.
 - [ ] **Step 5: Run `npm test -- accounts`.** Expected: PASS. Then **commit**.
 
@@ -344,7 +344,7 @@ copyItem(ctx: { client: EngineClient; provider: Provider; destRoot: string; sign
 - [ ] **Step 1: Write failing tests.**
   - `never overwrites`: with a different file at the final path, `place` returns `nameTaken` and that file's bytes are unchanged. Repeat with `fs.link` forced to fail with `ENOTSUP`, as on exFAT drives.
   - `renumbers when a name is taken after planning`: `copyItem` finishes as `Plan (2).docx`.
-  - `verify`: matching checksum gives `verified`; a wrong one throws; no source checksum and equal size gives `sizeMatched`; a real `.docx` and PDF give `exported`; an empty file, a truncated zip and an HTML error page named `.pdf` all throw.
+  - `verify`: matching checksum gives `verified`; a wrong one throws; no source checksum and equal size gives `sizeMatched`; a real `.docx` and PDF give `exported`; an empty file, a truncated zip, and an HTML error page named `.pdf` all throw.
   - `keeps the good export`: PDF fails, the `.docx` stays, the item is `failed` and names PDF.
   - `leaves no partial files`: after an abort, no `.easytransfer-*` files remain and the final name doesn't exist.
   - `keeps the modified date`: the final file's time is within 2 seconds of the source.
@@ -354,7 +354,7 @@ copyItem(ctx: { client: EngineClient; provider: Provider; destRoot: string; sign
 - [ ] **Step 4: Run `npm test -- transfer`.** Expected: PASS.
 - [ ] **Step 5: Commit.**
 
-### Task 10: Run, pause and resume transfers
+### Task 10: Run, pause, and resume transfers
 
 **Files:** Create `src/main/transfer/{errors,runner}.ts`. Test: `tests/main/transfer/{errors,runner}.test.ts`
 
@@ -375,7 +375,7 @@ interface Progress { transferId: string; state: TransferState; pauseReason: Paus
 ```
 
 - [ ] **Step 1: Write failing tests** with a fake `copyItem` and fake timers.
-  - Rate limits and dropped connections retry after 1, 2, 4, 8 and 16 seconds. If the network is still down, pause as `offline` and resume by itself when it returns.
+  - Rate limits and dropped connections retry after 1, 2, 4, 8, and 16 seconds. If the network is still down, pause as `offline` and resume by itself when it returns.
   - An expired sign-in pauses as `signIn` and marks the account. A full disk pauses as `diskFull`, Google's daily limit as `dailyLimit`.
   - `unplugged drive`: when the destination root disappears, pause as `destinationMissing`. No item becomes `failed`, and the folder isn't recreated elsewhere.
   - One bad file fails, and the other 99 finish.
@@ -394,7 +394,7 @@ interface Progress { transferId: string; state: TransferState; pauseReason: Paus
 
 **Interfaces:** Produces `summary(store: Store, id: string): ReportSummary` and `exportCsv(store: Store, id: string, file: string): Promise<void>`, with `interface ReportSummary { counts: Record<ItemState, number>; converted: number; renamed: number; bytes: number; checks: Record<CheckResult, number> }`.
 
-- [ ] **Step 1: Write failing tests.** Counts add up to the number of planned items. CSV columns are `Source path, Saved as, Result, Check, Reason, Link`, one row per output. Commas, quotes, line breaks and accents survive. `=1+1.txt` and `@x.txt` are written with a leading apostrophe. No token-like text appears.
+- [ ] **Step 1: Write failing tests.** Counts add up to the number of planned items. CSV columns are `Source path, Saved as, Result, Check, Reason, Link`, one row per output. Commas, quotes, line breaks, and accents survive. `=1+1.txt` and `@x.txt` are written with a leading apostrophe. No token-like text appears.
 - [ ] **Step 2: Run `npm test -- report`.** Expected: FAIL.
 - [ ] **Step 3: Implement**, writing UTF-8 with a byte-order mark so Excel shows accents, and reading items a page at a time.
 - [ ] **Step 4: Run `npm test -- report`.** Expected: PASS.
@@ -423,26 +423,26 @@ interface Api {
 }
 ```
 
-- [ ] **Step 1: Write failing tests.** Messages with the wrong shape or from another page are refused. `openLink` allows only `https` links to Google, Dropbox and HiDrive. Errors sent to the screen contain friendly text only. Ticking a folder ticks what's inside, and unticking one child shows the partly ticked state. A folder's children load only when opened. Sizes appear later without blocking. Office and PDF can't both be off. The tree works with arrow keys and Space.
+- [ ] **Step 1: Write failing tests.** Messages with the wrong shape or from another page are refused. `openLink` allows only `https` links to Google, Dropbox, and HiDrive. Errors sent to the screen contain friendly text only. Ticking a folder ticks what's inside, and unticking one child shows the partly ticked state. A folder's children load only when opened. Sizes appear later without blocking. Office and PDF can't both be off. The tree works with arrow keys and Space.
 - [ ] **Step 2: Run `npm test -- ipc renderer`.** Expected: FAIL.
 - [ ] **Step 3: Implement** to match the spec's screen sketch. Load the frontend-design skill first. Use Electron's `safeStorage` for `SecretBox`, and refuse to save sign-ins if it isn't available. Use the single-instance lock, so a second launch focuses the first window. Closing during a transfer asks whether to pause and quit.
-- [ ] **Step 4: Run the tests, `npm run typecheck` and `npm run lint`.** Expected: PASS.
+- [ ] **Step 4: Run the tests, `npm run typecheck`, and `npm run lint`.** Expected: PASS.
 - [ ] **Step 5: Connect one real account for each service, browse it, and commit.**
 
-### Task 13: Review, Copy, Report and History screens
+### Task 13: Review, Copy, Report, and History screens
 
 **Files:** Create `src/renderer/screens/{Review,Copy,Report,History}.tsx`. Modify `src/renderer/App.tsx`. Test: `tests/renderer/{Review,Copy,Report,History}.test.tsx`
 
 **Interfaces:** Consumes `window.api` from Task 12.
 
 - [ ] **Step 1: Write failing tests.**
-  - Review shows counts, known size marked "estimate" when Google files are included, free space, and lists of converted, renamed and unsupported items. It says that sharing, comments and version history aren't copied. It warns if the known size exceeds free space, or if the folder holds files the app has no record of. Start is disabled when there's nothing to copy.
+  - Review shows counts, known size marked "estimate" when Google files are included, free space, and lists of converted, renamed, and unsupported items. It says that sharing, comments, and version history aren't copied. It warns if the known size exceeds free space, or if the folder holds files the app has no record of. Start is disabled when there's nothing to copy.
   - Copy shows progress and one plain sentence with one action for each `PauseReason`.
-  - Report shows "Finished" only when nothing failed or was unsupported. Otherwise it shows "Finished with N items to check". It offers Retry failed, Export CSV and Open folder.
+  - Report shows "Finished" only when nothing failed or was unsupported. Otherwise it shows "Finished with N items to check". It offers Retry failed, Export CSV, and Open folder.
   - History lists past transfers. "Copy again" goes to Review with the same selection and folder.
 - [ ] **Step 2: Run `npm test -- renderer`.** Expected: FAIL.
 - [ ] **Step 3: Implement.** Long lists load a page at a time. Progress is announced to screen readers at most every 10 seconds.
-- [ ] **Step 4: Run the tests, typecheck and lint.** Expected: PASS.
+- [ ] **Step 4: Run the tests, typecheck, and lint.** Expected: PASS.
 - [ ] **Step 5: Commit.**
 
 ### Task 14: Whole-app tests
@@ -451,7 +451,7 @@ interface Api {
 
 **Interfaces:** Consumes the full app. A local-folder test service is enabled by `EASYTRANSFER_TEST_SOURCE` and only in unpackaged builds.
 
-- [ ] **Step 1: Write the tests** with Playwright: a tree with nested and empty folders, duplicates, awkward names and an unsupported item arrives as planned, and the report accounts for all of it; force-quitting the app mid-copy, reopening and resuming doesn't recopy finished files; editing one file and choosing "Copy again" adds only `name (2)`; a source snapshot (names, sizes, dates, checksums) is identical before and after.
+- [ ] **Step 1: Write the tests** with Playwright: a tree with nested and empty folders, duplicates, awkward names, and an unsupported item arrives as planned, and the report accounts for all of it; force-quitting the app mid-copy, reopening, and resuming doesn't recopy finished files; editing one file and choosing "Copy again" adds only `name (2)`; a source snapshot (names, sizes, dates, checksums) is identical before and after.
 - [ ] **Step 2: Run `npm run e2e`.** Expected: PASS. Fix any failure in the task that owns the code, adding a unit test there.
 - [ ] **Step 3: Write and run the real-account checklist** on Windows. For each service: the test folder, a 10 GB copy with the network cut and a force-quit, then a repeat after two edits. Run one copy of at least 100 GB and log memory use every minute. Memory in the last hour shouldn't be more than 20% above the first hour.
 - [ ] **Step 4: Record results in the guide and commit.**
@@ -466,7 +466,7 @@ interface Api {
 - [ ] **Step 2: Build and install on Windows.** Expected: the installed app completes a copy, rclone is absent from Task Manager after quitting, and the test service isn't available.
 - [ ] **Step 3: OWNER APPROVAL.** Creating a private GitHub repository, pushing the code, and storing the registration details as GitHub secrets all need a clear yes first.
 - [ ] **Step 4: Run the workflow:** tests on Windows and Mac, then installers for both. Expected: all jobs pass.
-- [ ] **Step 5: Write the install guide and Mac checklist.** Cover opening an unsigned app, the Keychain prompt, all three services, accented names, sleep and resume, unplugging a drive, and Task 14's real-account tests.
+- [ ] **Step 5: Write the install guide and Mac checklist.** Cover opening an unsigned app, the Keychain prompt, all three services, accented names, sleeping and resuming, unplugging a drive, and Task 14's real-account tests.
 - [ ] **Step 6: The teammate runs the Mac checklist.** Someone who hasn't seen the app then completes a copy unaided. Record the results and fix what fails.
 - [ ] **Step 7: Commit.** The first release is done when every item under the spec's "Done means" for the first release has a recorded pass on both systems.
 

@@ -1,0 +1,89 @@
+# Builds both installers for a version tag and adds them to a DRAFT GitHub release. A maintainer publishes it by hand.
+#   git tag v0.1.0; git push origin v0.1.0
+# Needs these repository secrets, so the app can connect to accounts: EASYTRANSFER_GOOGLE_CLIENT_ID,
+# EASYTRANSFER_GOOGLE_CLIENT_SECRET, EASYTRANSFER_DROPBOX_APP_KEY, and EASYTRANSFER_DROPBOX_APP_SECRET.
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Installer (${{ matrix.name }})
+    strategy:
+      matrix:
+        include:
+          - { os: windows-latest, name: Windows, rclone: win32-x64 }
+          - { os: macos-15-intel, name: Mac, rclone: darwin-arm64 darwin-x64 }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: bash
+    env:
+      CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check the tag and the app registrations
+        env:
+          EASYTRANSFER_GOOGLE_CLIENT_ID: ${{ secrets.EASYTRANSFER_GOOGLE_CLIENT_ID }}
+          EASYTRANSFER_GOOGLE_CLIENT_SECRET: ${{ secrets.EASYTRANSFER_GOOGLE_CLIENT_SECRET }}
+          EASYTRANSFER_DROPBOX_APP_KEY: ${{ secrets.EASYTRANSFER_DROPBOX_APP_KEY }}
+          EASYTRANSFER_DROPBOX_APP_SECRET: ${{ secrets.EASYTRANSFER_DROPBOX_APP_SECRET }}
+        run: |
+          version="$(node -p "require('./package.json').version")"
+          [ "v$version" = "$GITHUB_REF_NAME" ] || { echo "::error::Tag $GITHUB_REF_NAME does not match version $version"; exit 1; }
+          for name in GOOGLE_CLIENT_ID GOOGLE_CLIENT_SECRET DROPBOX_APP_KEY DROPBOX_APP_SECRET; do
+            key="EASYTRANSFER_$name"; [ -n "${!key}" ] || { echo "::error::The $key secret is missing"; exit 1; }
+          done
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run rclone -- ${{ matrix.rclone }}
+      - run: npm run typecheck
+      - run: npm test
+      # macOS sometimes keeps a new disk image open for a moment, which stops the installer from being finished.
+      - name: Keep macOS from indexing new disk images
+        if: runner.os == 'macOS'
+        run: sudo mdutil -a -i off
+      - name: Build the installer
+        run: npm run dist || { [ "$RUNNER_OS" = macOS ] && sleep 20 && npm run dist; }
+        env:
+          EASYTRANSFER_GOOGLE_CLIENT_ID: ${{ secrets.EASYTRANSFER_GOOGLE_CLIENT_ID }}
+          EASYTRANSFER_GOOGLE_CLIENT_SECRET: ${{ secrets.EASYTRANSFER_GOOGLE_CLIENT_SECRET }}
+          EASYTRANSFER_DROPBOX_APP_KEY: ${{ secrets.EASYTRANSFER_DROPBOX_APP_KEY }}
+          EASYTRANSFER_DROPBOX_APP_SECRET: ${{ secrets.EASYTRANSFER_DROPBOX_APP_SECRET }}
+      - run: node scripts/smoke.mjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: installer-${{ matrix.name }}
+          path: |
+            dist/EasyTransfer-*-setup.exe
+            dist/EasyTransfer-*-mac.dmg
+          if-no-files-found: error
+
+  draft:
+    name: Draft release
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: installer-*
+          path: files
+          merge-multiple: true
+      - run: |
+          awk -v v="## ${GITHUB_REF_NAME#v}" '$0==v||index($0,v" ")==1{on=1;next} /^## /{on=0} on' docs/changelog.md > notes.md
+          gh release create "$GITHUB_REF_NAME" --draft --verify-tag --title "EasyTransfer $GITHUB_REF_NAME" --notes-file notes.md files/*

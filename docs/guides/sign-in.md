@@ -1,0 +1,27 @@
+# Connect an account
+
+1. In EasyTransfer, open **Accounts** and choose Google Drive, Dropbox, or IONOS HiDrive.
+2. Your web browser opens. Sign in there. EasyTransfer never sees your password.
+3. Allow access, then return to EasyTransfer.
+
+## "Google hasn't verified this app"
+
+This is expected. Google shows it for apps that haven't gone through its public review, and EasyTransfer is made for a small team. Continue only if you got EasyTransfer from your own team: choose **Advanced**, then **Go to EasyTransfer**.
+
+## What each service allows EasyTransfer to do
+
+| Service | Access |
+|---|---|
+| Google Drive | Read files only |
+| IONOS HiDrive | Read files only |
+| Dropbox | The sign-in page also lists editing and sharing, because the copying engine always asks for them. EasyTransfer only reads your files. |
+
+## "Your administrator blocked this app"
+
+Some organizations choose which apps their members may use. Send your administrator this:
+
+> Please allow EasyTransfer to read files in my account. I use it to copy my own files.
+
+## Being asked to sign in again
+
+This can happen if you change your password, remove EasyTransfer from your account, or don't use a HiDrive account for 60 days. Choose **Sign in again**. Your history and unfinished copies are kept.

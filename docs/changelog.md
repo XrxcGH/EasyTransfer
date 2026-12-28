@@ -1,0 +1,12 @@
+# Changelog
+
+What changed in each version of EasyTransfer.
+
+## Unreleased
+
+- **Copying**: copy files and folders from Google Drive, Dropbox, and IONOS HiDrive to your computer, with the same folder structure.
+- **Google files**: Docs, Sheets, and Slides are saved as Office files, PDFs, or both.
+- **Copy again**: a repeat copy adds only what changed. An edited file gets a numbered copy, and nothing is overwritten.
+- **Pause and resume**: a copy carries on after a lost connection, a restart, or a full disk.
+- **Report**: every item is copied or listed with a reason, and you can export the list as a CSV file.
+- **Appearance**: choose the Iris or Graphite theme, in Dark or Light mode.
