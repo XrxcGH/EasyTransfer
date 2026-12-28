@@ -131,3 +131,18 @@ test('Google formats are offered only for Google accounts', async () => {
 })
 
 test('one byte is singular', () => { expect([bytes(1), bytes(2)]).toEqual(['1 byte', '2 bytes']) })
+
+test('coming back before the accounts have loaded still opens the account', async () => {
+  const api = withFiles()
+  const accounts = await api.accounts.list()
+  const answers: (() => void)[] = []
+  api.accounts.list.mockImplementation(() => new Promise((done) => { answers.push(() => { done(accounts) }) }))
+  const { user } = show(<App api={api} />)
+  await waitFor(() => { expect(answers).toHaveLength(1) })
+  await user.click(nav('Settings'))
+  await user.click(nav('New copy'))
+  await act(async () => { answers[0]!() })
+  await box()
+  await act(async () => { answers[1]!() })
+  expect(await box()).toBeTruthy()
+})

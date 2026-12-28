@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import type { Api, PlanResult } from '../../shared/ipc'
 import type { Account } from '../../shared/types'
 import { FileTree } from '../components/FileTree'
@@ -12,6 +12,8 @@ interface Props { api: Api; shown?: boolean; onPlanned(plan: PlanResult): void; 
 export function Choose({ api, shown = true, onPlanned, onAccounts }: Props) {
   const [accounts, setAccounts] = useState<Account[] | null>(null)
   const [accountId, setAccountId] = useState('')
+  const chosen = useRef(accountId) // the latest one, for a list that arrives late
+  chosen.current = accountId
   const [tree, setTree] = useState<Tree | null>(null)
   const [folder, setFolder] = useState<string | null>(null)
   const [newFolder, setNewFolder] = useState(true)
@@ -27,7 +29,7 @@ export function Choose({ api, shown = true, onPlanned, onAccounts }: Props) {
     void run(async () => {
       const all = await api.accounts.list()
       setAccounts(all)
-      if (all.some((a) => a.id === accountId)) return
+      if (all.some((a) => a.id === chosen.current)) return
       setTree(null)
       setAccountId((all.find((a) => a.status === 'ok') ?? all[0])?.id ?? '')
     })
