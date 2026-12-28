@@ -1,7 +1,8 @@
 import { existsSync, readdirSync } from 'node:fs'
 import { readdir, stat, statfs } from 'node:fs/promises'
 import { dirname, join, posix } from 'node:path'
-import type { Format, GoogleFormats, PlannedItem, PlannedOutput, PlanSummary, SourceEntry } from '../../shared/types'
+import { isLeftOut } from '../../shared/filters'
+import type { Format, GoogleFormats, LeaveOut, PlannedItem, PlannedOutput, PlanSummary, SourceEntry } from '../../shared/types'
 import type { Provider } from '../providers'
 import type { CopyRecord, Store } from '../store'
 import { claimNames, nameKey, safeName, splitExtension, type Platform } from './names'
@@ -12,6 +13,7 @@ export interface PlanInput {
   provider: Provider
   destRoot: string
   formats: GoogleFormats
+  leaveOut?: LeaveOut
   platform: Platform
   records: Store['records']
   hashLocal(path: string, type: string): Promise<string>
@@ -40,7 +42,7 @@ async function readFolder(destRoot: string, relPath: string): Promise<Folder> {
   return { relPath, existing, taken: new Set(existing.keys()) }
 }
 
-async function freeSpace(path: string): Promise<number> {
+export async function freeSpace(path: string): Promise<number> {
   for (let at = path; ; at = dirname(at)) {
     try { const { bavail, bsize } = await statfs(at); return bavail * bsize } catch { if (dirname(at) === at) return 0 }
   }
@@ -70,7 +72,7 @@ export async function buildPlan(input: PlanInput): Promise<{ items: PlannedItem[
 
   const items: PlannedItem[] = []
   const summary: PlanSummary = {
-    files: 0, folders: 0, knownBytes: 0, unknownSizes: 0, freeBytes: await freeSpace(destRoot), toCopy: 0, unchanged: 0,
+    files: 0, folders: 0, knownBytes: 0, unknownSizes: 0, freeBytes: await freeSpace(destRoot), toCopy: 0, leftOut: 0, unchanged: 0,
     converted: 0, renamed: 0, unsupported: 0, unreadable: 0,
     unrecordedFilesPresent: !records.any(destRoot) && (await readdir(destRoot).catch(() => [])).length > 0
   }
@@ -127,6 +129,11 @@ export async function buildPlan(input: PlanInput): Promise<{ items: PlannedItem[
   }
 
   async function planFile(entry: SourceEntry, sourcePath: string, folder: Folder, history: CopyRecord[]): Promise<void> {
+    if (input.leaveOut && isLeftOut(entry, input.leaveOut)) {
+      summary.leftOut++
+      add(entry, sourcePath, 'skipped', [], ['Left out by your filter'])
+      return
+    }
     summary.files++
     const formats = provider.outputs(entry, input.formats)
     if (formats.length === 0) {

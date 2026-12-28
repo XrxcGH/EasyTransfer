@@ -131,7 +131,8 @@ function Report({ api, row, again, refresh }: { api: Api; row: HistoryRow; again
   const { counts: c, checks } = report
   const toCheck = c.failed + c.unsupported
   const facts = [
-    c.skipped > 0 && `${count(c.skipped, 'item')} already copied before`,
+    c.skipped > report.leftOut && `${count(c.skipped - report.leftOut, 'item')} already copied before`,
+    report.leftOut > 0 && `${count(report.leftOut, 'file')} left out by your filter`,
     report.converted > 0 && `${count(report.converted, 'online document')} converted`,
     report.renamed > 0 && `${count(report.renamed, 'item')} saved with a different name`,
     c.pending > 0 && `${count(c.pending, 'item')} not copied`,

@@ -1,5 +1,5 @@
 import type {
-  Account, GoogleFormats, ItemState, PauseReason, PlannedItem, PlanSummary, Progress, ReportSummary, Selected, ServiceId, SourceEntry, TransferState
+  Account, DuplicatePage, FilePage, FileQuery, GoogleFormats, ItemState, LeaveOut, PauseReason, PlannedItem, PlanSummary, Progress, ReportSummary, ScanRow, ScanSummary, ScanTotal, Selected, ServiceId, SourceEntry, TransferState, TypeRow
 } from './types'
 
 export type Theme = 'iris' | 'graphite'
@@ -14,6 +14,7 @@ export interface PlanRequest {
   /** Make a new dated folder inside it, rather than copying straight into it. */
   newFolder: boolean
   formats: GoogleFormats
+  leaveOut?: LeaveOut | undefined
 }
 export interface PlanResult { transferId: string; destRoot: string; summary: PlanSummary }
 export interface HistoryRow {
@@ -37,9 +38,25 @@ export interface Api {
   }
   plan: {
     chooseFolder(): Promise<string | null>
+    /** For a folder picked with chooseFolder. */
+    freeBytes(folder: string): Promise<number>
     create(request: PlanRequest): Promise<PlanResult>
+    /** Stops a scan too, as the two never run together. */
     cancel(): Promise<void>
     onFound(callback: (count: number) => void): () => void
+  }
+  /** Looks through an account without copying. The latest scan is kept until another starts or the app closes. */
+  scan: {
+    /** Scans everything if nothing is given. */
+    start(accountId: string, selection: Selected[]): Promise<ScanSummary>
+    discard(): Promise<void>
+    inside(accountId: string, id: string): Promise<ScanRow[]>
+    files(accountId: string, query: FileQuery, offset: number): Promise<FilePage>
+    types(accountId: string): Promise<TypeRow[]>
+    duplicates(accountId: string, offset: number): Promise<DuplicatePage>
+    total(accountId: string, ids: string[], leaveOut: LeaveOut): Promise<ScanTotal>
+    /** False if the person closed the save window. */
+    exportCsv(accountId: string): Promise<boolean>
   }
   transfers: {
     start(id: string): Promise<void>
@@ -65,7 +82,8 @@ export interface Api {
 /** Everything the window may ask for. The preload script exposes nothing else. */
 export const METHODS = [
   'accounts.services', 'accounts.list', 'accounts.connect', 'accounts.cancelConnect', 'accounts.reconnect', 'accounts.remove',
-  'browse.roots', 'browse.list', 'browse.size', 'plan.chooseFolder', 'plan.create', 'plan.cancel',
+  'browse.roots', 'browse.list', 'browse.size', 'plan.chooseFolder', 'plan.freeBytes', 'plan.create', 'plan.cancel',
+  'scan.start', 'scan.discard', 'scan.inside', 'scan.files', 'scan.types', 'scan.duplicates', 'scan.total', 'scan.exportCsv',
   'transfers.start', 'transfers.pause', 'transfers.resume', 'transfers.cancel', 'transfers.retryFailed', 'transfers.copyAgain',
   'transfers.history', 'transfers.report', 'transfers.items', 'transfers.exportCsv', 'transfers.openFolder', 'transfers.current', 'openLink', 'setTheme'
 ] as const

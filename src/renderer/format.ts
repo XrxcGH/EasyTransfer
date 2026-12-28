@@ -9,6 +9,8 @@ export function bytes(n: number): string {
 
 export const count = (n: number, noun: string): string => `${n.toLocaleString()} ${noun}${n === 1 ? '' : 's'}`
 
+export const percent = (share: number): string => (share > 0 && share < .01 ? '<1%' : `${Math.round(share * 100)}%`)
+
 export function duration(seconds: number): string {
   if (seconds < 60) return 'less than a minute'
   const minutes = Math.round(seconds / 60)

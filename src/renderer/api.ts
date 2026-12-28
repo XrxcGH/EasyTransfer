@@ -19,8 +19,12 @@ export function createApi(bridge: Bridge): Api {
     },
     browse: { roots: call('browse.roots'), list: call('browse.list'), size: call('browse.size') },
     plan: {
-      chooseFolder: call('plan.chooseFolder'), create: call('plan.create'), cancel: call('plan.cancel'),
+      chooseFolder: call('plan.chooseFolder'), freeBytes: call('plan.freeBytes'), create: call('plan.create'), cancel: call('plan.cancel'),
       onFound: (callback) => bridge.listen('found', (n) => { callback(n as number) })
+    },
+    scan: {
+      start: call('scan.start'), discard: call('scan.discard'), inside: call('scan.inside'), files: call('scan.files'),
+      types: call('scan.types'), duplicates: call('scan.duplicates'), total: call('scan.total'), exportCsv: call('scan.exportCsv')
     },
     transfers: {
       start: call('transfers.start'), pause: call('transfers.pause'), resume: call('transfers.resume'), cancel: call('transfers.cancel'),
