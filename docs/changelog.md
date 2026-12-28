@@ -16,5 +16,5 @@ What changed in each version of Filefall.
 - **Retry failed**: the report updates as soon as a retry finishes.
 - **Report**: every item is copied or listed with a reason, and you can export the list as a CSV file.
 - **Progress**: see how much is copied and how much is left. A file that can't be copied no longer keeps the bar from reaching the end.
-- **Appearance**: choose Dark or Light mode.
+- **Appearance**: choose Dark or Light mode. Windows contrast themes work too.
 - **About**: read the license, the third-party notices, and what happens to your information, all inside the app.

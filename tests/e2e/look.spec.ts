@@ -182,12 +182,17 @@ async function tour(mode: 'Dark' | 'Light', width: number, height: number): Prom
   await copying(running({ bytesDone: 0, bytesKnown: 0 }), 'copying unsized')
   await copying(running(), 'copying')
   await press('Cancel copy')
-  for (const name of ['Stop and keep finished files', 'Keep copying']) {
-    const inView = await page.getByRole('button', { name }).evaluate((button) => button.getBoundingClientRect().bottom <= button.closest('.page')!.getBoundingClientRect().bottom)
-    if (!inView) all.push(`${mode} ${width}: "${name}" opens out of view`)
+  const inView = async (name: string): Promise<void> => {
+    const shown = await page.getByRole('button', { name, exact: true }).evaluate((button) => button.getBoundingClientRect().bottom <= button.closest('.page')!.getBoundingClientRect().bottom)
+    if (!shown) all.push(`${mode} ${width}, ${await page.locator('.notice').last().innerText()}: "${name}" is out of view`)
   }
+  await inView('Stop and keep finished files')
+  await inView('Keep copying')
   await look('copying, stop')
-  for (const pauseReason of PAUSES) await copying(running({ state: 'paused', pauseReason, bytesPerSecond: 0, current: [] }), `paused ${pauseReason}`)
+  for (const pauseReason of PAUSES) {
+    await copying(running({ state: 'paused', pauseReason, bytesPerSecond: 0, current: [] }), `paused ${pauseReason}`)
+    await inView(pauseReason === 'signIn' ? 'Sign in again' : pauseReason === 'offline' ? 'Try now' : 'Resume')
+  }
 
   const failed = item('bad', { sourcePath: `My Drive/${LONG}/${'x'.repeat(120)}.txt`, state: 'failed', notes: ["Another program is using it. Close it, then choose Retry failed."], details: ['raw reason: 0x80070020'] })
   const survey: PlannedItem = { ...item('form', { sourcePath: 'My Drive/Survey', state: 'unsupported', notes: ["This type of file can't be saved outside its own service."] }) }
@@ -245,4 +250,23 @@ test('every screen can be read and used, in Dark and Light, in a normal window a
   test.setTimeout(240_000)
   const found = await Promise.all([tour('Dark', 1100, 760), tour('Dark', 820, 560), tour('Light', 1100, 760), tour('Light', 820, 560)])
   expect(found.flat()).toEqual([])
+})
+
+test('a Windows contrast theme still shows what is ticked, chosen, open, and done', async () => {
+  const f = folders()
+  write(f.source, { 'Trip/IMG_1.jpg': Buffer.alloc(40_000, 1) })
+  const { app, page } = await launch(f)
+  await page.emulateMedia({ forcedColors: 'active', reducedMotion: 'reduce' })
+  const style = (selector: string, name: 'appearance' | 'backgroundColor' | 'borderTopColor') =>
+    page.locator(selector).first().evaluate((e, n) => getComputedStyle(e)[n], name)
+  await page.getByRole('button', { name: 'Open My Drive' }).waitFor()
+  // Windows draws its own ticks and dots, in the theme's colors.
+  expect(await style('input[type=checkbox]', 'appearance')).toBe('auto')
+  expect(await style('.arrow', 'borderTopColor')).toBe('rgba(0, 0, 0, 0)')
+  expect(await style('.nav-item[aria-current]', 'backgroundColor')).not.toBe(await style('.nav-item:not([aria-current])', 'backgroundColor'))
+  expect(await style('[role=tab][aria-selected=true]', 'backgroundColor')).not.toBe(await style('[role=tab][aria-selected=false]', 'backgroundColor'))
+  await answer(app, { 'transfers.current': { value: running() }, 'transfers.history': { value: [row({})] } })
+  await page.reload()
+  await page.getByRole('progressbar').waitFor()
+  expect(await style('.bar-fill', 'backgroundColor')).not.toBe(await style('.bar', 'backgroundColor'))
 })

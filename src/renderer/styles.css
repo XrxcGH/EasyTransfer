@@ -93,9 +93,10 @@ pre { max-height: 180px; margin: 6px 0 0; overflow: auto; font: 12px/1.5 var(--f
 
 /* Lists */
 .facts { display: grid; gap: var(--space-1); padding-left: 20px; list-style: disc; max-width: 72ch; }
-/* Wraps, so that a question about a row never lands on a long name. */
+/* Wraps, so that a question about a row gets a line of its own. */
 .rows li { display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: center; padding: var(--space-3) 0; border-bottom: 1px solid var(--border); }
 .row-main { display: grid; flex: 1 1 240px; gap: 2px; min-width: 0; }
+.row-question { flex-basis: 100%; }
 .items { display: grid; gap: var(--space-2); justify-items: start; }
 .items ul { width: 100%; }
 .items li { display: grid; justify-items: start; padding: var(--space-2) 0; border-bottom: 1px solid var(--border); }
@@ -163,3 +164,17 @@ button.block:focus-visible { z-index: 1; }
 }
 @media (max-width: 960px) { :root { --nav-w: 168px; } .choose { grid-template-columns: minmax(0, 1fr) 260px; } }
 @media (max-height: 720px) { :root { --t-h1: 24px; } }
+/* Keeps Resume in view in the smallest window. */
+@media (max-height: 640px) {
+  .num-big { font-size: 32px; }
+  .bar { height: 28px; }
+  .card-body:has(> .bar) { gap: var(--space-2); }
+}
+/* A Windows contrast theme replaces every color, so what only a color said needs the theme's own. */
+@media (forced-colors: active) {
+  input:is([type='checkbox'], [type='radio']) { appearance: auto; }
+  .nav-item[aria-current], .nav-item[aria-current]:hover, .tabs button[aria-selected='true'] { background: Highlight; color: HighlightText; forced-color-adjust: none; }
+  .bar-fill, .share i { background: Highlight; forced-color-adjust: none; }
+  .bar-paused { background: repeating-linear-gradient(135deg, Highlight 0 8px, Canvas 8px 12px); }
+  .arrow { border-color: transparent; border-left-color: ButtonText; forced-color-adjust: none; }
+}

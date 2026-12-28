@@ -60,7 +60,8 @@ function Copying({ api, row, progress, sizes, refresh }: { api: Api; row: Histor
   const percent = Math.min(done === total ? 100 : 99, Math.floor(share * 100))
   const [here, left] = amounts(sizes, done, total)
   const reason = row.pauseReason ?? 'user'
-  const seconds = progress && progress.bytesPerSecond > 0 ? (progress.bytesKnown - progress.bytesDone) / progress.bytesPerSecond : null
+  // Files without a size take time too, but nobody can say how much.
+  const seconds = progress && progress.bytesPerSecond > 0 && progress.bytesKnown > progress.bytesDone ? (progress.bytesKnown - progress.bytesDone) / progress.bytesPerSecond : null
   const resume = (): Promise<unknown> => api.transfers.resume(row.id)
   const signIn = async (): Promise<void> => {
     waiting.current = true

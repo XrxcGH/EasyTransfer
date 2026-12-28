@@ -54,6 +54,16 @@ test('shows progress and can pause', async () => {
   expect(api.transfers.pause).toHaveBeenCalled()
 })
 
+test.each([['only files without a size are left', 100], ['no file has a size', 0]])('gives no finishing time when %s', async (_when, known) => {
+  const api = fakeApi()
+  api.transfers.history.mockResolvedValue([row({ state: 'running', counts: counts({ copied: 115, pending: 187 }) })])
+  show(<Transfer api={api} id="t1" again={again()} />)
+  await screen.findByRole('progressbar')
+  act(() => { api.send(progress({ counts: counts({ copied: 115, pending: 187 }), bytesDone: known, bytesKnown: known, bytesPerSecond: 50 })) })
+  expect(screen.getByText('Still to copy: 187 items')).toBeTruthy()
+  expect(screen.queryByText(/Finishes in/)).toBeNull()
+})
+
 test('ignores progress from another transfer', async () => {
   const api = fakeApi()
   api.transfers.history.mockResolvedValue([row({ state: 'running', counts: counts({ pending: 4 }) })])

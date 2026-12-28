@@ -120,6 +120,19 @@ test('the total drops as soon as a file fails', async () => {
   expect([totals[0], totals.at(-1)]).toEqual([20, 10])
 })
 
+test('the total drops when a file turns out to be there already', async () => {
+  planned(2)
+  const r = runner((c, i) => {
+    if (i.id !== 'i0') return copied(c, i)
+    const skipped: PlannedItem = { ...i, state: 'skipped' }
+    c.commit(skipped, null)
+    return Promise.resolve(skipped)
+  })
+  await r.start('t1')
+  await until(() => state().state === 'finished')
+  expect(progress.at(-1)).toMatchObject({ counts: { copied: 1, skipped: 1 }, bytesDone: 10, bytesKnown: 10 })
+})
+
 test('a copy whose drive is missing keeps its sizes', async () => {
   planned(3)
   store.transfers.saveItem('t1', item('i0', { state: 'copied' }))
