@@ -139,7 +139,7 @@ test('the license and the notices open in the app, and choosing Settings closes 
   await user.click(screen.getByRole('button', { name: 'Third-party notices' }))
   const text = document.querySelector('.text')!.textContent
   for (const part of ['rclone 1.76.1', 'React 19', 'LICENSES.chromium.html', 'Hanken Grotesk Project Authors', 'SIL OPEN FONT LICENSE']) expect(text).toContain(part)
-  expect(text).not.toContain('```')
+  expect(text).not.toContain('`')
 })
 
 test('settings offers to connect the first account', async () => {
