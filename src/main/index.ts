@@ -22,6 +22,10 @@ const PAGE = process.env.ELECTRON_RENDERER_URL && !app.isPackaged
 const testing = !app.isPackaged && process.env.EASYTRANSFER_TEST_SOURCE
   ? { source: resolve(process.env.EASYTRANSFER_TEST_SOURCE), dest: resolve(process.env.EASYTRANSFER_TEST_DEST ?? '.') } : null
 
+/** Automated tests keep the window off the screen, so they never interrupt the person at the computer. */
+const inBackground = process.env.EASYTRANSFER_BACKGROUND === '1'
+if (inBackground) app.commandLine.appendSwitch('disable-features', 'CalculateNativeWinOcclusion')
+
 /** The same colors as --titlebar-bg and --titlebar-text in brand/tokens.css. */
 const TITLE_BAR = {
   iris: { dark: { color: '#0d0914', symbolColor: '#f5f1fb' }, light: { color: '#e7def3', symbolColor: '#1e1530' } },
@@ -42,10 +46,11 @@ function createWindow(): BrowserWindow {
     titleBarStyle: 'hidden', titleBarOverlay: { ...TITLE_BAR.iris.dark, height: 40 },
     webPreferences: {
       preload: join(import.meta.dirname, '../preload/index.cjs'),
-      contextIsolation: true, sandbox: true, nodeIntegration: false
-    }
+      contextIsolation: true, sandbox: true, nodeIntegration: false, backgroundThrottling: !inBackground
+    },
+    ...(inBackground && { x: -20_000, y: 0, focusable: false, skipTaskbar: true })
   })
-  created.once('ready-to-show', () => { created.show() })
+  created.once('ready-to-show', () => { if (inBackground) created.showInactive(); else created.show() })
   // The window only ever shows the app's own page.
   created.webContents.setWindowOpenHandler(() => ({ action: 'deny' }))
   created.webContents.on('will-navigate', (event) => { event.preventDefault() })
