@@ -1,8 +1,9 @@
 import { join } from 'node:path'
 import { expect, test } from 'vitest'
 import { openStore } from '../../src/main/store'
+import type { PlannedItem } from '../../src/shared/types'
 import { tempDir } from '../helpers/engine'
-import { item, transfer } from '../helpers/items'
+import { entry, item, transfer } from '../helpers/items'
 
 const file = (): string => join(tempDir(), 'data.sqlite')
 
@@ -81,5 +82,13 @@ test('handles 100,000 items', () => {
   store.transfers.create(transfer(), Array.from({ length: 100_000 }, (_, n) => item(`i${n}`)))
   expect(store.transfers.counts('t1').pending).toBe(100_000)
   expect(Date.now() - began).toBeLessThan(10_000)
+  store.close()
+})
+
+test('sizes leave out what is not going to be copied', () => {
+  const store = openStore(file())
+  const sized = (id: string, size: number, state: PlannedItem['state']) => item(id, { state, entry: entry({ name: id, size }) })
+  store.transfers.create(transfer(), [sized('a', 100, 'copied'), sized('b', 200, 'pending'), sized('c', 400, 'failed'), sized('d', 800, 'unsupported'), sized('e', 1600, 'skipped')])
+  expect(store.transfers.sizes('t1')).toEqual({ bytesDone: 100, bytesKnown: 300 })
   store.close()
 })

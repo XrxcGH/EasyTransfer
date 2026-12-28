@@ -99,6 +99,35 @@ test('one bad file does not stop the rest', async () => {
   expect(counts()).toMatchObject({ copied: 99, failed: 1 })
 })
 
+test('a failed file leaves the total, so the bar can still reach the end', async () => {
+  planned(2)
+  const r = runner((c, i) => (i.id === 'i1' ? Promise.reject(new TypeError('bug')) : copied(c, i)))
+  await r.start('t1')
+  await until(() => state().state === 'finished')
+  expect(progress.at(-1)).toMatchObject({ state: 'finished', bytesDone: 10, bytesKnown: 10 })
+})
+
+test('the total drops as soon as a file fails', async () => {
+  planned(2)
+  const r = runner(async (c, i) => {
+    await new Promise((done) => { setTimeout(done, i.id === 'i0' ? 1000 : 5000) })
+    if (i.id === 'i0') throw new TypeError('bug')
+    return copied(c, i)
+  })
+  await r.start('t1')
+  await until(() => state().state === 'finished')
+  const totals = progress.filter((p) => p.state === 'running').map((p) => p.bytesKnown)
+  expect([totals[0], totals.at(-1)]).toEqual([20, 10])
+})
+
+test('a copy whose drive is missing keeps its sizes', async () => {
+  planned(3)
+  store.transfers.saveItem('t1', item('i0', { state: 'copied' }))
+  store.transfers.setState('t1', 'paused', 'user')
+  await runner(copied).resume('t1')
+  expect(progress.at(-1)).toMatchObject({ state: 'paused', pauseReason: 'destinationMissing', bytesDone: 10, bytesKnown: 30 })
+})
+
 test('an unexpected error fails that item only', async () => {
   planned(3)
   const r = runner((c, i) => (i.id === 'i1' ? Promise.reject(new TypeError('bug')) : copied(c, i)))

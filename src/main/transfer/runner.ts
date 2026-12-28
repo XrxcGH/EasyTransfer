@@ -252,7 +252,7 @@ export class TransferRunner {
             }
           }, latest)
           latest = done
-          if (done.state === 'copied') active.bytesDone += sizeOf(done)
+          if (done.state === 'copied') active.bytesDone += sizeOf(done); else active.bytesKnown -= sizeOf(planned)
           return
         } catch (e) {
           if (signal.aborted) break
@@ -271,6 +271,7 @@ export class TransferRunner {
               outputs: latest.outputs.map((o) => (o.state === 'copied' || o.state === 'skipped' ? o : { ...o, state: 'failed', error }))
             }
             store.transfers.saveItem(active.id, latest)
+            active.bytesKnown -= sizeOf(planned) // so that the bar can still reach the end
             return
           }
           if (ms === undefined) { this.end(active, 'paused', 'offline'); break }
@@ -303,11 +304,13 @@ export class TransferRunner {
   }
 
   private settle(id: string, state: TransferState, pauseReason: PauseReason | null, active?: Active): void {
+    const { transfers } = this.options.store
     // The screen has to hear that the copy stopped, even if that can't be saved.
-    try { this.options.store.transfers.setState(id, state, pauseReason) } finally {
+    try { transfers.setState(id, state, pauseReason) } finally {
+      const { bytesDone, bytesKnown } = active ?? transfers.sizes(id)
       this.emit({
-        transferId: id, state, pauseReason, counts: this.options.store.transfers.counts(id),
-        bytesDone: active?.bytesDone ?? 0, bytesKnown: active?.bytesKnown ?? 0, bytesPerSecond: 0, current: []
+        transferId: id, state, pauseReason, counts: transfers.counts(id),
+        bytesDone, bytesKnown, bytesPerSecond: 0, current: []
       })
     }
   }
