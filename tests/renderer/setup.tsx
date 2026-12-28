@@ -43,7 +43,7 @@ export function fakeApi() {
     scan: {
       start: vi.fn(async () => ({ files: 0, folders: 0, bytes: 0, unknownSizes: 0, unreadable: 0 })), discard: vi.fn(async () => {}), inside: vi.fn(async () => []),
       files: vi.fn(async () => ({ rows: [], total: 0, bytes: 0 })), types: vi.fn(async () => []), duplicates: vi.fn(async () => ({ groups: [], total: 0, spare: 0 })),
-      total: vi.fn(async () => ({ files: 0, bytes: 0, unknownSizes: 0, missing: 0 })), exportCsv: vi.fn(async () => true)
+      sameFiles: vi.fn(async () => []), total: vi.fn(async () => ({ files: 0, bytes: 0, unknownSizes: 0, missing: 0 })), exportCsv: vi.fn(async () => true)
     },
     plan: { chooseFolder: vi.fn(async () => 'D:/Backups'), freeBytes: vi.fn(async () => 9e9), create: vi.fn(async () => planResult()), cancel: vi.fn(async () => {}), onFound: vi.fn(never) },
     transfers: {

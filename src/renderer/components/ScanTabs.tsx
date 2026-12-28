@@ -12,7 +12,9 @@ import { ProblemNote } from './ProblemNote'
 interface Shared { api: Api; accountId: string }
 interface Ticking { tickOf(id: string): Tick; onTick(id: string): void }
 
-export const ANY_FILE: FileQuery = { name: '', smallest: null, largest: null, after: null, before: null, type: null, sort: 'size' }
+/** What is typed into the filters. Choose keeps it, so it is still there after a look at another tab. */
+export interface Filters { name: string; type: string | null; smallest: string; largest: string; after: string; before: string; sort: FileQuery['sort'] }
+export const NO_FILTERS: Filters = { name: '', type: null, smallest: '', largest: '', after: '', before: '', sort: 'size' }
 const SORTS = { size: 'Largest', name: 'Name', newest: 'Newest' } as const
 
 export function Share({ part, whole }: { part: number; whole: number }) {
@@ -34,15 +36,14 @@ function FileRow({ file, tickOf, onTick }: Ticking & { file: ScanFile }) {
 
 const megabytes = (text: string): number | null => (text === '' || !(Number(text) >= 0) ? null : Math.round(Number(text) * 1e6))
 
-export function FilesTab({ api, accountId, type, onType, tickOf, onTick }: Shared & Ticking & { type: string | null; onType(type: string | null): void }) {
-  const [form, setForm] = useState({ name: '', smallest: '', largest: '', after: '', before: '', sort: 'size' as FileQuery['sort'] })
+export function FilesTab({ api, accountId, filters: form, onFilters: setForm, tickOf, onTick }: Shared & Ticking & { filters: Filters; onFilters(filters: Filters): void }) {
   const [types, setTypes] = useState<TypeRow[]>([])
   const [page, setPage] = useState<FilePage | null>(null)
   const { busy, problem, run } = useTask()
   const settled = useLater(form)
   const query: FileQuery = {
     name: settled.name.trim(), smallest: megabytes(settled.smallest), largest: megabytes(settled.largest),
-    after: settled.after || null, before: settled.before || null, type, sort: settled.sort
+    after: settled.after || null, before: settled.before || null, type: settled.type, sort: settled.sort
   }
   const key = JSON.stringify(query)
   const latest = useRef(key)
@@ -62,7 +63,7 @@ export function FilesTab({ api, accountId, type, onType, tickOf, onTick }: Share
       <div className="filters">
         {field('Name', 'name', 'text')}
         <label className="field">Type
-          <select value={type ?? ''} onChange={(e) => { onType(e.target.value || null) }}>
+          <select value={form.type ?? ''} onChange={(e) => { setForm({ ...form, type: e.target.value || null }) }}>
             <option value="">Any</option>
             {types.map((t) => <option key={t.type}>{t.type}</option>)}
           </select>
@@ -94,7 +95,7 @@ export function TypesTab({ api, accountId, leftOut, onLeaveOut, onShow }: Shared
     <>
       <ProblemNote problem={problem} />
       {types?.length === 0 && <p>No files were found.</p>}
-      <ul className="scan-list">
+      <ul className="scan-list types">
         {types?.map((t) => (
           <li key={t.type}>
             <strong className="name">{t.type}</strong>
@@ -115,6 +116,10 @@ export function TypesTab({ api, accountId, leftOut, onLeaveOut, onShow }: Shared
 export function DuplicatesTab({ api, accountId, tickOf, onTick }: Shared & Ticking) {
   const [page, setPage] = useState<DuplicatePage | null>(null)
   const { busy, problem, run } = useTask()
+  const more = (group: number) => run(async () => {
+    const next = await api.scan.sameFiles(accountId, group, page!.groups[group]!.files.length)
+    setPage((p) => p && { ...p, groups: p.groups.map((g, n) => (n === group ? { ...g, files: [...g.files, ...next] } : g)) })
+  })
   const load = (from: DuplicateGroup[]) => run(async () => {
     const next = await api.scan.duplicates(accountId, from.length)
     setPage({ ...next, groups: [...from, ...next.groups] })
@@ -125,15 +130,16 @@ export function DuplicatesTab({ api, accountId, tickOf, onTick }: Shared & Ticki
       <ProblemNote problem={problem} />
       {page?.total === 0 && <p>No duplicates were found.</p>}
       {page && page.total > 0 && <p>{count(page.total, 'group')} of files that look the same. Extra copies with matching contents take {bytes(page.spare)}. Untick the ones you don't need.</p>}
-      {page?.groups.map((g) => (
+      {page?.groups.map((g, n) => (
         <section key={g.files[0]!.id}>
-          <h2 className="group-head">{count(g.files.length, 'file')}, {bytes(g.size)} each {g.certain
+          <h2 className="group-head">{count(g.count, 'file')}, {bytes(g.size)} each {g.certain
             ? <span className="badge badge-go">Same contents</span>
             : <span className="badge badge-warn" title="This service gives no fingerprint, so only the name and size were compared.">Might match</span>}</h2>
           <ul className="scan-list">{g.files.map((f) => <FileRow key={f.id} file={f} tickOf={tickOf} onTick={onTick} />)}</ul>
+          {g.files.length < g.count && <button disabled={busy} onClick={() => void more(n)}>Show more files</button>}
         </section>
       ))}
-      {page && page.groups.length < page.total && <button disabled={busy} onClick={() => void load(page.groups)}>Show more</button>}
+      {page && page.groups.length < page.total && <button disabled={busy} onClick={() => void load(page.groups)}>Show more groups</button>}
     </>
   )
 }

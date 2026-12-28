@@ -141,7 +141,8 @@ export interface FileQuery {
 }
 export interface FilePage { rows: ScanFile[]; total: number; bytes: number }
 export interface TypeRow { type: string; files: number; bytes: number }
-export interface DuplicateGroup { size: number; certain: boolean; files: ScanFile[] }
+/** "Count" is all of them. "Files" holds only the first page. */
+export interface DuplicateGroup { size: number; count: number; certain: boolean; files: ScanFile[] }
 export interface DuplicatePage { groups: DuplicateGroup[]; total: number; spare: number }
 /** "Missing" counts folders whose contents aren't fully known, and items the scan didn't include. */
 export interface ScanTotal { files: number; bytes: number; unknownSizes: number; missing: number }

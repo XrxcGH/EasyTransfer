@@ -97,6 +97,46 @@ test('a file ticked in the list is ticked in the tree, and can be unticked there
   expect(request.selection.map((x) => x.entry.name).sort()).toEqual(['a.txt', 'z.zip'])
 })
 
+test('ticks made while a listed file is being ticked are kept', async () => {
+  const s = scanned()
+  await scan(s)
+  await s.user.click(screen.getByRole('button', { name: 'Open Drive' }))
+  await screen.findByRole('treeitem', { name: 'z.zip' })
+  let answer: (inside: SourceEntry[]) => void = () => {}
+  s.api.browse.list.mockImplementation((() => new Promise((done) => { answer = done })) as never)
+  await s.user.click(tab('Files'))
+  await s.user.click(await screen.findByRole('checkbox', { name: 'Choose Drive/Photos/p.jpg' }))
+  await s.user.click(tab('Folders'))
+  await s.user.click(screen.getByRole('checkbox', { name: 'Choose z.zip' }))
+  answer([file('p.jpg', 1490), file('q.jpg')])
+  await waitFor(() => { expect(screen.getByRole('treeitem', { name: 'Photos' }).getAttribute('aria-checked')).toBe('mixed') })
+  expect(screen.getByRole('checkbox', { name: 'Choose z.zip' })).toHaveProperty('checked', true)
+})
+
+test('filters stay after a look at another tab', async () => {
+  const s = scanned()
+  await scan(s)
+  await s.user.click(tab('Files'))
+  await s.user.type(screen.getByRole('textbox', { name: 'Name' }), '*.jpg')
+  await s.user.click(tab('Map'))
+  await s.user.click(tab('Files'))
+  expect(screen.getByRole('textbox', { name: 'Name' })).toHaveProperty('value', '*.jpg')
+})
+
+test('the rest of a large group of duplicates can be shown', async () => {
+  const s = scanned()
+  const copies = (from: number, n: number) => Array.from({ length: n }, (_, i) => ({ id: `Drive\nc${from + i}`, path: `Drive/c${from + i}`, entry: file(`c${from + i}`) }))
+  s.api.scan.duplicates.mockResolvedValue({ total: 1, spare: 20, groups: [{ size: 10, count: 3, certain: true, files: copies(0, 2) }] } as never)
+  s.api.scan.sameFiles.mockResolvedValue(copies(2, 1) as never)
+  await scan(s)
+  await s.user.click(tab('Duplicates'))
+  expect(await screen.findByText(/3 files, 10 bytes each/)).toBeTruthy()
+  await s.user.click(screen.getByRole('button', { name: 'Show more files' }))
+  expect(await screen.findByRole('checkbox', { name: 'Choose Drive/c2' })).toBeTruthy()
+  expect(s.api.scan.sameFiles).toHaveBeenCalledWith('a1', 0, 2)
+  expect(screen.queryByRole('button', { name: 'Show more files' })).toBeNull()
+})
+
 test('filters are sent to the scan', async () => {
   const s = scanned()
   await scan(s)
@@ -136,8 +176,8 @@ test('the chosen total appears next to the free space', async () => {
 test('duplicates are grouped, guesses are marked, and nothing is unticked', async () => {
   const s = scanned()
   s.api.scan.duplicates.mockResolvedValue({ total: 2, spare: 500, groups: [
-    { size: 500, certain: true, files: [{ id: 'Drive\nz.zip', path: 'Drive/z.zip', entry: file('z.zip', 500) }, { id: 'Drive\nPhotos\nz.zip', path: 'Drive/Photos/z.zip', entry: file('z.zip', 500) }] },
-    { size: 10, certain: false, files: [{ id: 'Drive\na.txt', path: 'Drive/a.txt', entry: file('a.txt') }, { id: 'Drive\nPhotos\na.txt', path: 'Drive/Photos/a.txt', entry: file('a.txt') }] }] } as never)
+    { size: 500, count: 2, certain: true, files: [{ id: 'Drive\nz.zip', path: 'Drive/z.zip', entry: file('z.zip', 500) }, { id: 'Drive\nPhotos\nz.zip', path: 'Drive/Photos/z.zip', entry: file('z.zip', 500) }] },
+    { size: 10, count: 2, certain: false, files: [{ id: 'Drive\na.txt', path: 'Drive/a.txt', entry: file('a.txt') }, { id: 'Drive\nPhotos\na.txt', path: 'Drive/Photos/a.txt', entry: file('a.txt') }] }] } as never)
   await scan(s)
   await s.user.click(screen.getByRole('checkbox', { name: 'Choose Drive' }))
   await s.user.click(tab('Duplicates'))

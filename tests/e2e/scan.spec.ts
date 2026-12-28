@@ -18,6 +18,24 @@ test('scans, picks a file from the list, leaves a type out, and copies the rest'
   await page.getByRole('button', { name: 'Open My Drive' }).click()
   await expect(page.getByRole('treeitem', { name: 'Photos' })).toContainText('53%')
 
+  // Everything still fits in the smallest window.
+  const resize = (width: number, height: number) => app.evaluate(({ BrowserWindow }, [w, h]) => { BrowserWindow.getAllWindows()[0]!.setSize(w!, h!) }, [width, height])
+  await resize(820, 560)
+  await page.waitForFunction(() => window.innerWidth < 900)
+  const cutOff = () => page.evaluate(() => [...document.querySelectorAll('.source, .tabs, .panel, .tree, .scan-list li, [role=treeitem]')]
+    .filter((e) => e.scrollWidth > e.clientWidth + 1).map((e) => `${e.className || e.role} ${e.scrollWidth} > ${e.clientWidth}`))
+  const widthOf = async (text: string): Promise<number> => (await page.locator('.panel .name', { hasText: text }).first().boundingBox())!.width
+  expect(await cutOff()).toEqual([])
+  expect(await widthOf('Photos')).toBeGreaterThan(70)
+  for (const tab of ['Types', 'Files', 'Duplicates']) {
+    await page.getByRole('tab', { name: tab }).click()
+    await page.locator('.scan-list li').first().waitFor()
+    expect(await cutOff()).toEqual([])
+    expect(await widthOf(tab === 'Types' ? '.zip' : 'beach')).toBeGreaterThan(90)
+  }
+  if (process.env.SHOTS) for (const tab of ['Folders', 'Files', 'Types']) { await page.getByRole('tab', { name: tab }).click(); await page.waitForTimeout(400); await page.screenshot({ path: `${process.env.SHOTS}/small-${tab}.png` }) }
+  await resize(1100, 760)
+
   await page.getByRole('tab', { name: 'Duplicates' }).click()
   await expect(page.getByText('Same contents')).toBeVisible()
   await page.getByRole('tab', { name: 'Map' }).click()

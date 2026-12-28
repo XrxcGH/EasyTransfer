@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { isLeftOut, matches, parsePatterns } from '../../src/shared/filters'
+import { leaver, matches, parsePatterns } from '../../src/shared/filters'
 import { entry } from '../helpers/items'
 
 test.each([
@@ -16,9 +16,9 @@ test('stays quick with an awkward pattern', () => {
 test('reads patterns separated by commas', () => { expect(parsePatterns(' *.tmp, ~$* ,, *.tmp')).toEqual(['*.tmp', '~$*']) })
 
 test('leaves out files by name or type, never folders', () => {
-  const rule = { patterns: ['*.tmp'], types: ['.jpg'] }
-  expect(isLeftOut(entry({ name: 'x.tmp' }), rule)).toBe(true)
-  expect(isLeftOut(entry({ name: 'x.JPG' }), rule)).toBe(true)
-  expect(isLeftOut(entry({ name: 'x.txt' }), rule)).toBe(false)
-  expect(isLeftOut(entry({ name: 'x.tmp', kind: 'folder' }), rule)).toBe(false)
+  const isLeftOut = leaver({ patterns: ['*.tmp'], types: ['.jpg'] })
+  expect(isLeftOut(entry({ name: 'x.tmp' }))).toBe(true)
+  expect(isLeftOut(entry({ name: 'x.JPG' }))).toBe(true)
+  expect(isLeftOut(entry({ name: 'x.txt' }))).toBe(false)
+  expect(isLeftOut(entry({ name: 'x.tmp', kind: 'folder' }))).toBe(false)
 })

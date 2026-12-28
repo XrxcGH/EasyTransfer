@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { Api, PlanResult } from '../../shared/ipc'
 import { parsePatterns } from '../../shared/filters'
-import type { Account, LeaveOut, ScanSummary, ScanTotal } from '../../shared/types'
+import type { Account, LeaveOut, ScanSummary, ScanTotal, SourceEntry } from '../../shared/types'
 import { FileTree } from '../components/FileTree'
 import { ProblemNote } from '../components/ProblemNote'
-import { DuplicatesTab, FilesTab, MapTab, TypesTab } from '../components/ScanTabs'
+import { DuplicatesTab, FilesTab, MapTab, NO_FILTERS, TypesTab } from '../components/ScanTabs'
 import { Tabs } from '../components/Tabs'
 import { Scanning } from '../components/Waiting'
 import { bytes, count } from '../format'
@@ -33,7 +33,7 @@ export function Choose({ api, shown = true, onPlanned, onAccounts }: Props) {
   const [tab, setTab] = useState<(typeof TABS)[number]>('Folders')
   /** The number goes up with every scan, so the tabs start again. */
   const [scan, setScan] = useState<{ number: number; summary: ScanSummary } | null>(null)
-  const [type, setType] = useState<string | null>(null)
+  const [filters, setFilters] = useState(NO_FILTERS)
   const [patterns, setPatterns] = useState('')
   const [leftOutTypes, setLeftOutTypes] = useState<string[]>([])
   const leaveOut = useMemo<LeaveOut>(() => ({ patterns: parsePatterns(patterns), types: leftOutTypes }), [patterns, leftOutTypes])
@@ -46,7 +46,7 @@ export function Choose({ api, shown = true, onPlanned, onAccounts }: Props) {
     setTree(null)
     setScan(null)
     setSaved(false)
-    setType(null)
+    setFilters(NO_FILTERS)
     setAccountId(id)
     void api.scan.discard()
   }
@@ -90,12 +90,21 @@ export function Choose({ api, shown = true, onPlanned, onAccounts }: Props) {
   const tick = (id: string) => run(async () => {
     const keys = id.split('\n')
     let known = tree!
+    const read = new Map<string, SourceEntry[]>()
     for (let n = 1; n < keys.length; n++) {
       const folder = keys.slice(0, n).join('\n')
-      if (known.has(folder) && !known.childrenOf(folder)) known = known.withChildren(folder, await api.browse.list(accountId, known.entry(folder)))
+      if (!known.has(folder) || known.childrenOf(folder)) continue
+      const inside = await api.browse.list(accountId, known.entry(folder))
+      read.set(folder, inside)
+      known = known.withChildren(folder, inside)
     }
     if (!known.has(id)) throw new Error('It was moved or deleted at the source. Scan again to update the list.')
-    if (chosen.current === accountId) setTree(known.toggle(id))
+    if (chosen.current !== accountId) return
+    setTree((now) => { // it may have changed in the meantime
+      let next = now
+      for (const [folder, inside] of read) if (next?.has(folder) && !next.childrenOf(folder)) next = next.withChildren(folder, inside)
+      return next?.has(id) ? next.toggle(id) : now
+    })
   })
   const ticking = { tickOf: (id: string) => tree?.tick(id) ?? 'off', onTick: (id: string) => { if (!busy) void tick(id) } }
 
@@ -131,8 +140,8 @@ export function Choose({ api, shown = true, onPlanned, onAccounts }: Props) {
               <Tabs<(typeof TABS)[number]> names={TABS} selected={tab} onSelect={setTab} label="Ways to look at the files">
                 <div className="kept" hidden={tab !== 'Folders'}><FileTree key={accountId} api={api} accountId={accountId} tree={tree} scan={scan?.number ?? 0} onChange={change} /></div>
                 {tab !== 'Folders' && !scan && <p>Scan this account to see {{ Files: 'its largest files', Types: 'its types of files', Duplicates: 'files it holds more than once', Map: 'what takes the most space' }[tab]}. A scan only looks, and downloads nothing.</p>}
-                {scan && tab === 'Files' && <FilesTab key={scan.number} api={api} accountId={accountId} type={type} onType={setType} {...ticking} />}
-                {scan && tab === 'Types' && <TypesTab key={scan.number} api={api} accountId={accountId} leftOut={leftOutTypes} onLeaveOut={toggleType} onShow={(t) => { setType(t); setTab('Files') }} />}
+                {scan && tab === 'Files' && <FilesTab key={scan.number} api={api} accountId={accountId} filters={filters} onFilters={setFilters} {...ticking} />}
+                {scan && tab === 'Types' && <TypesTab key={scan.number} api={api} accountId={accountId} leftOut={leftOutTypes} onLeaveOut={toggleType} onShow={(t) => { setFilters({ ...NO_FILTERS, type: t }); setTab('Files') }} />}
                 {scan && tab === 'Duplicates' && <DuplicatesTab key={scan.number} api={api} accountId={accountId} {...ticking} />}
                 {scan && tab === 'Map' && <MapTab key={scan.number} api={api} accountId={accountId} />}
               </Tabs>

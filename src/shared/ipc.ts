@@ -1,5 +1,5 @@
 import type {
-  Account, DuplicatePage, FilePage, FileQuery, GoogleFormats, ItemState, LeaveOut, PauseReason, PlannedItem, PlanSummary, Progress, ReportSummary, ScanRow, ScanSummary, ScanTotal, Selected, ServiceId, SourceEntry, TransferState, TypeRow
+  Account, DuplicatePage, FilePage, FileQuery, GoogleFormats, ItemState, LeaveOut, PauseReason, PlannedItem, PlanSummary, Progress, ReportSummary, ScanFile, ScanRow, ScanSummary, ScanTotal, Selected, ServiceId, SourceEntry, TransferState, TypeRow
 } from './types'
 
 export type Theme = 'iris' | 'graphite'
@@ -57,6 +57,8 @@ export interface Api {
     files(accountId: string, query: FileQuery, offset: number): Promise<FilePage>
     types(accountId: string): Promise<TypeRow[]>
     duplicates(accountId: string, offset: number): Promise<DuplicatePage>
+    /** The next files of one group, counted from the first group of all. */
+    sameFiles(accountId: string, group: number, offset: number): Promise<ScanFile[]>
     total(accountId: string, ids: string[], leaveOut: LeaveOut): Promise<ScanTotal>
     /** False if the person closed the save window. */
     exportCsv(accountId: string): Promise<boolean>
@@ -86,7 +88,7 @@ export interface Api {
 export const METHODS = [
   'accounts.services', 'accounts.list', 'accounts.connect', 'accounts.cancelConnect', 'accounts.reconnect', 'accounts.paused', 'accounts.remove',
   'browse.roots', 'browse.list', 'browse.size', 'plan.chooseFolder', 'plan.freeBytes', 'plan.create', 'plan.cancel',
-  'scan.start', 'scan.discard', 'scan.inside', 'scan.files', 'scan.types', 'scan.duplicates', 'scan.total', 'scan.exportCsv',
+  'scan.start', 'scan.discard', 'scan.inside', 'scan.files', 'scan.types', 'scan.duplicates', 'scan.sameFiles', 'scan.total', 'scan.exportCsv',
   'transfers.start', 'transfers.pause', 'transfers.resume', 'transfers.cancel', 'transfers.retryFailed', 'transfers.copyAgain',
   'transfers.history', 'transfers.report', 'transfers.items', 'transfers.exportCsv', 'transfers.openFolder', 'transfers.current', 'openLink', 'setTheme'
 ] as const

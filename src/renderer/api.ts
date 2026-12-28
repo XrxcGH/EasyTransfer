@@ -24,7 +24,7 @@ export function createApi(bridge: Bridge): Api {
     },
     scan: {
       start: call('scan.start'), discard: call('scan.discard'), inside: call('scan.inside'), files: call('scan.files'),
-      types: call('scan.types'), duplicates: call('scan.duplicates'), total: call('scan.total'), exportCsv: call('scan.exportCsv')
+      types: call('scan.types'), duplicates: call('scan.duplicates'), sameFiles: call('scan.sameFiles'), total: call('scan.total'), exportCsv: call('scan.exportCsv')
     },
     transfers: {
       start: call('transfers.start'), pause: call('transfers.pause'), resume: call('transfers.resume'), cancel: call('transfers.cancel'),

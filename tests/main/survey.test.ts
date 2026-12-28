@@ -76,6 +76,20 @@ test('totals the ticked items without the ones left out', async () => {
   expect(s.total(['Top\nSub', 'New'], { patterns: ['*.TMP'], types: [] })).toEqual({ files: 1, bytes: 0, unknownSizes: 1, missing: 1 })
 })
 
+test('sorts by name as people expect', async () => {
+  const s = await survey(...at([], top), ...at([top], ...['b', 'File 10', 'Éclair', 'file 2', 'A', 'zebra', 'eclipse'].map((n) => file(n, 1))))
+  expect(s.files({ ...all, sort: 'name' }, 0).rows.map((r) => r.entry.name)).toEqual(['A', 'b', 'Éclair', 'eclipse', 'file 2', 'File 10', 'zebra'])
+})
+
+test('counts every file in a large group of duplicates, and gives the rest a page at a time', async () => {
+  const s = await survey(...at([], top), ...at([top], ...Array.from({ length: 500 }, (_, n) => file(`c${n}`, 10, { hashes: { md5: 'x' } }))))
+  const { groups, spare } = s.duplicates(0)
+  expect([groups[0]!.count, groups[0]!.files.length, spare]).toEqual([500, 200, 4990])
+  expect(s.sameFiles(0, 200)).toHaveLength(200)
+  expect(s.sameFiles(0, 400).map((f) => f.entry.name)).toHaveLength(100)
+  expect(s.sameFiles(7, 0)).toEqual([])
+})
+
 test('stays quick with 200,000 files', async () => {
   async function* many(): AsyncIterable<Scanned> {
     yield { entry: top, parents: [] }
@@ -85,14 +99,21 @@ test('stays quick with 200,000 files', async () => {
       for (let n = 0; n < 1000; n++) yield { entry: file(`f${d}-${n}.jpg`, n, { hashes: { md5: `${n}` } }), parents: [top, dir] }
     }
   }
-  const s = await buildSurvey(many())
+  let [longest, last] = [0, performance.now()]
+  const watch = setInterval(() => { longest = Math.max(longest, performance.now() - last); last = performance.now() }, 5)
+  async function* spread(): AsyncIterable<Scanned> { // a real scan waits for the service after every folder
+    for await (const found of many()) { if (found.entry.kind === 'folder') await new Promise((next) => { setTimeout(next, 0) }); yield found }
+  }
+  const s = await buildSurvey(spread())
+  clearInterval(watch)
+  expect(longest).toBeLessThan(500) // nothing else in the app has to wait
   const start = performance.now()
-  for (const work of [() => s.files({ ...all, name: '9*9' }, 0), () => s.types(), () => s.duplicates(0), () => s.total(['Top'], { patterns: ['*.tmp'], types: [] })]) {
+  for (const work of [() => s.files({ ...all, name: '9*9' }, 0), () => s.types(), () => s.files({ ...all, sort: 'name' }, 0), () => s.files({ ...all, sort: 'newest' }, 0), () => s.duplicates(0), () => s.total(['Top'], { patterns: ['*.tmp', '~$*'], types: ['.zip'] })]) {
     const from = performance.now()
     work()
     expect(performance.now() - from).toBeLessThan(1000)
   }
-  expect(performance.now() - start).toBeLessThan(3000)
+  expect(performance.now() - start).toBeLessThan(4000)
 })
 
 test('a folder that was only partly scanned says so, and its total is a minimum', async () => {

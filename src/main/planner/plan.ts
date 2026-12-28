@@ -1,7 +1,7 @@
 import { existsSync, readdirSync } from 'node:fs'
 import { readdir, stat, statfs } from 'node:fs/promises'
 import { dirname, join, posix } from 'node:path'
-import { isLeftOut } from '../../shared/filters'
+import { leaver } from '../../shared/filters'
 import type { Format, GoogleFormats, LeaveOut, PlannedItem, PlannedOutput, PlanSummary, SourceEntry } from '../../shared/types'
 import type { Provider } from '../providers'
 import type { CopyRecord, Store } from '../store'
@@ -54,6 +54,7 @@ const sameVersion = (record: CopyRecord, entry: SourceEntry): boolean =>
 export async function buildPlan(input: PlanInput): Promise<{ items: PlannedItem[]; summary: PlanSummary }> {
   const { provider, destRoot, records } = input
   const { service } = provider
+  const isLeftOut = leaver(input.leaveOut ?? { patterns: [], types: [] })
   const children = new Map<string, Node[]>()
   const placed = new Set<string>()
   const problems: { scanned: Scanned }[] = []
@@ -129,7 +130,7 @@ export async function buildPlan(input: PlanInput): Promise<{ items: PlannedItem[
   }
 
   async function planFile(entry: SourceEntry, sourcePath: string, folder: Folder, history: CopyRecord[]): Promise<void> {
-    if (input.leaveOut && isLeftOut(entry, input.leaveOut)) {
+    if (isLeftOut(entry)) {
       summary.leftOut++
       add(entry, sourcePath, 'skipped', [], ['Left out by your filter'])
       return

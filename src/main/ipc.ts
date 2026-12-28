@@ -200,6 +200,7 @@ export function createApi(deps: ApiDeps): { dispatch(method: string, args: unkno
     'scan.files': on([text, querySchema, z.number().int().min(0)], (id, query, offset) => surveyOf(id).files(query, offset)),
     'scan.types': on([text], (id) => surveyOf(id).types()),
     'scan.duplicates': on([text, z.number().int().min(0)], (id, offset) => surveyOf(id).duplicates(offset)),
+    'scan.sameFiles': on([text, z.number().int().min(0), z.number().int().min(0)], (id, group, offset) => surveyOf(id).sameFiles(group, offset)),
     'scan.total': on([text, z.array(place), leaveOut], (id, items, skip) => surveyOf(id).total(items, skip)),
     'scan.exportCsv': on([text], async (id) => {
       const found = surveyOf(id)

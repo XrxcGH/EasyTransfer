@@ -1,5 +1,6 @@
+import { setImmediate } from 'node:timers/promises'
 import { PAGE_SIZE } from '../shared/ipc'
-import { finds, isLeftOut, typeOf } from '../shared/filters'
+import { finder, leaver, typeOf } from '../shared/filters'
 import type {
   DuplicateGroup, DuplicatePage, FilePage, FileQuery, LeaveOut, ScanFile, ScanRow, ScanSummary, ScanTotal, SourceEntry, TypeRow
 } from '../shared/types'
@@ -8,6 +9,8 @@ import type { Scanned } from './planner/scan'
 interface Node {
   entry: SourceEntry; parent: Node | null; children: Map<string, Node> | null
   bytes: number; files: number; unknownSizes: number; unreadable: boolean
+  /** From orderOf. Prepared during the scan, because it takes longer than the sorting itself. */
+  order: string
   /** Known only from the items inside it. */
   partial: boolean
 }
@@ -21,11 +24,40 @@ export interface Survey {
   everyFile(): Iterable<ScanFile>
   types(): TypeRow[]
   duplicates(offset: number): DuplicatePage
+  sameFiles(group: number, offset: number): ScanFile[]
   total(ids: string[], leaveOut: LeaveOut): ScanTotal
 }
 
 const GROUPS_PER_PAGE = 50
 const compare = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0)
+/**
+ * Text that puts names in the order people expect when compared letter by letter: accents and case don't matter, and 2
+ * comes before 10, because each number starts with its length. Much faster than comparing names by language rules.
+ */
+function orderOf(name: string): string {
+  const base = /[^\x20-\x7e]/.test(name) ? name.normalize('NFD').replace(/[\u0300-\u036f]/g, '') : name
+  return base.toLowerCase().replace(/\d+/g, (digits) => { const n = digits.replace(/^0+(?=.)/, ''); return String.fromCharCode(47 + Math.min(n.length, 40)) + n })
+}
+const PIECE = 4000
+/** A merge sort that lets other work through after every few thousand items. */
+async function sortInPieces<T>(items: T[], order: (a: T, b: T) => number): Promise<T[]> {
+  let runs: T[][] = []
+  for (let at = 0; at < items.length; at += PIECE) { runs.push(items.slice(at, at + PIECE).sort(order)); await setImmediate() }
+  while (runs.length > 1) {
+    const merged: T[][] = []
+    for (let n = 0; n < runs.length; n += 2) {
+      const [left, right = []] = [runs[n]!, runs[n + 1]]
+      const both: T[] = []
+      for (let l = 0, r = 0; l < left.length || r < right.length;) {
+        both.push(r >= right.length || (l < left.length && order(left[l]!, right[r]!) <= 0) ? left[l++]! : right[r++]!)
+        if (both.length % PIECE === 0) await setImmediate()
+      }
+      merged.push(both)
+    }
+    runs = merged
+  }
+  return runs[0] ?? []
+}
 const isFolder = (node: Node): boolean => node.entry.kind === 'folder'
 
 function chainOf(node: Node): Node[] {
@@ -45,7 +77,7 @@ export async function buildSurvey(scanned: AsyncIterable<Scanned>): Promise<Surv
     const siblings = parent ? parent.children ??= new Map<string, Node>() : top
     const known = siblings.get(entry.key)
     if (known) return known
-    const node: Node = { entry, parent, children: null, bytes: 0, files: 0, unknownSizes: 0, unreadable: false, partial: true }
+    const node: Node = { entry, parent, children: null, bytes: 0, files: 0, unknownSizes: 0, unreadable: false, order: entry.kind === 'folder' ? '' : orderOf(entry.name), partial: true }
     siblings.set(entry.key, node)
     if (isFolder(node)) { summary.folders++; return node }
     files.push(node)
@@ -62,6 +94,8 @@ export async function buildSurvey(scanned: AsyncIterable<Scanned>): Promise<Surv
     if (error) { node.unreadable = true; summary.unreadable++ }
   }
 
+  const byName = await sortInPieces(files, (a, b) => compare(a.order, b.order) || compare(a.entry.name, b.entry.name))
+
   function find(id: string): Node | undefined {
     let at: Node | undefined
     for (const key of id.split('\n')) {
@@ -71,21 +105,22 @@ export async function buildSurvey(scanned: AsyncIterable<Scanned>): Promise<Surv
     return at
   }
 
-  const SORTS: Record<FileQuery['sort'], (a: Node, b: Node) => number> = {
+  const SORTS: Record<'size' | 'newest', (a: Node, b: Node) => number> = {
     size: (a, b) => b.bytes - a.bytes || compare(a.entry.name, b.entry.name),
-    name: (a, b) => a.entry.name.localeCompare(b.entry.name, 'en', { numeric: true }),
     newest: (a, b) => compare(b.entry.modified, a.entry.modified)
   }
   function select(query: FileQuery): Node[] {
+    const finds = finder(query.name)
     const day = (date: string | null): number | null => (date ? new Date(`${date}T00:00:00`).getTime() : null)
     const [after, before] = [day(query.after), day(query.before)]
-    return files.filter(({ entry }) => {
+    const found = (query.sort === 'name' ? byName : files).filter(({ entry }) => {
       if (query.smallest !== null && (entry.size === null || entry.size < query.smallest)) return false
       if (query.largest !== null && (entry.size === null || entry.size > query.largest)) return false
       if (after !== null && Date.parse(entry.modified) < after) return false
       if (before !== null && Date.parse(entry.modified) >= before) return false
-      return (!query.type || typeOf(entry) === query.type) && (!query.name || finds(query.name, entry.name))
-    }).sort(SORTS[query.sort])
+      return (!query.type || typeOf(entry) === query.type) && (!query.name || finds(entry.name))
+    })
+    return query.sort === 'name' ? found : found.sort(SORTS[query.sort])
   }
   /** The latest answer, so the next page doesn't search again. */
   let latest: { query: string; found: Node[]; bytes: number } | null = null
@@ -134,11 +169,13 @@ export async function buildSurvey(scanned: AsyncIterable<Scanned>): Promise<Surv
     duplicates(offset) {
       groups ??= findGroups()
       const page = groups.slice(offset, offset + GROUPS_PER_PAGE)
-        .map((g): DuplicateGroup => ({ size: g.nodes[0]!.bytes, certain: g.certain, files: g.nodes.slice(0, PAGE_SIZE).map(asFile) }))
+        .map((g): DuplicateGroup => ({ size: g.nodes[0]!.bytes, count: g.nodes.length, certain: g.certain, files: g.nodes.slice(0, PAGE_SIZE).map(asFile) }))
       const spare = groups.filter((g) => g.certain).reduce((sum, g) => sum + g.nodes[0]!.bytes * (g.nodes.length - 1), 0)
       return { groups: page, total: groups.length, spare }
     },
+    sameFiles: (group, offset) => (groups ??= findGroups())[group]?.nodes.slice(offset, offset + PAGE_SIZE).map(asFile) ?? [],
     total(ids, leaveOut) {
+      const isLeftOut = leaver(leaveOut)
       const sum: ScanTotal = { files: 0, bytes: 0, unknownSizes: 0, missing: 0 }
       for (const id of ids) {
         const start = find(id)
@@ -147,7 +184,7 @@ export async function buildSurvey(scanned: AsyncIterable<Scanned>): Promise<Surv
         for (let node = queue.pop(); node; node = queue.pop()) {
           if (node.partial || node.unreadable) sum.missing++
           if (node.children) for (const child of node.children.values()) queue.push(child)
-          if (isFolder(node) || isLeftOut(node.entry, leaveOut)) continue
+          if (isFolder(node) || isLeftOut(node.entry)) continue
           sum.files++; sum.bytes += node.bytes; sum.unknownSizes += node.unknownSizes
         }
       }
