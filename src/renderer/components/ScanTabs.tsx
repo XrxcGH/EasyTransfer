@@ -65,6 +65,7 @@ export function FilesTab({ api, accountId, filters: form, onFilters: setForm, ti
         <label className="field">Type
           <select value={form.type ?? ''} onChange={(e) => { setForm({ ...form, type: e.target.value || null }) }}>
             <option value="">Any</option>
+            {form.type && !types.some((t) => t.type === form.type) && <option>{form.type}</option>}
             {types.map((t) => <option key={t.type}>{t.type}</option>)}
           </select>
         </label>

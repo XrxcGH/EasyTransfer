@@ -93,10 +93,11 @@ export function Choose({ api, shown = true, onPlanned, onAccounts }: Props) {
     const read = new Map<string, SourceEntry[]>()
     for (let n = 1; n < keys.length; n++) {
       const folder = keys.slice(0, n).join('\n')
-      if (!known.has(folder) || known.childrenOf(folder)) continue
-      const inside = await api.browse.list(accountId, known.entry(folder))
-      read.set(folder, inside)
-      known = known.withChildren(folder, inside)
+      if (!known.has(folder)) continue
+      const seen = known.childrenOf(folder)?.map((child) => known.entry(child))
+      const inside = seen ?? await api.browse.list(accountId, known.entry(folder))
+      read.set(folder, inside) // also what was known before, because a refresh can forget it while this waits
+      if (!seen) known = known.withChildren(folder, inside)
     }
     if (!known.has(id)) throw new Error('It was moved or deleted at the source. Scan again to update the list.')
     if (chosen.current !== accountId) return

@@ -113,6 +113,43 @@ test('ticks made while a listed file is being ticked are kept', async () => {
   expect(screen.getByRole('checkbox', { name: 'Choose z.zip' })).toHaveProperty('checked', true)
 })
 
+test('unticking a listed file during a refresh keeps the files beside it', async () => {
+  const s = scanned()
+  s.api.browse.list.mockImplementation((async (_id: string, f: SourceEntry) => (f.key === 'Drive' ? inFolder : [file('p.jpg', 1490), dir('Sub')])) as never)
+  await scan(s)
+  await s.user.click(screen.getByRole('button', { name: 'Open Drive' }))
+  await s.user.click(await screen.findByRole('button', { name: 'Open Photos' }))
+  await screen.findByRole('treeitem', { name: 'p.jpg' })
+  await s.user.click(screen.getByRole('checkbox', { name: 'Choose Photos' }))
+  await s.user.click(screen.getByRole('button', { name: 'Close Photos' }))
+  // Photos holds a folder that hasn't been read, so unticking a file in it has to wait for the service.
+  const waiting: { folder: string; answer(inside: SourceEntry[]): void }[] = []
+  s.api.browse.list.mockImplementation(((_id: string, f: SourceEntry) => new Promise((answer) => { waiting.push({ folder: f.key, answer }) })) as never)
+  await s.user.click(screen.getByRole('button', { name: 'Refresh' }))
+  s.api.scan.files.mockResolvedValue({ rows: [{ id: 'Drive\nPhotos\nSub\nx.jpg', path: 'x', entry: file('x.jpg') }], total: 1, bytes: 10 } as never)
+  await s.user.click(tab('Files'))
+  await s.user.click(await screen.findByRole('checkbox', { name: 'Choose x' }))
+  waiting.find((w) => w.folder === 'Drive')!.answer(inFolder) // the refresh, which forgets what is in Photos
+  await waitFor(() => { expect(waiting.some((w) => w.folder === 'Sub')).toBe(true) })
+  waiting.find((w) => w.folder === 'Sub')!.answer([file('x.jpg'), file('y.jpg')])
+  await waitFor(() => { expect(screen.getByRole('checkbox', { name: 'Choose x' })).toHaveProperty('checked', false) })
+  await s.user.click(screen.getByRole('button', { name: 'Choose folder' }))
+  await s.user.click(await screen.findByRole('button', { name: 'Review copy' }))
+  const [request] = (s.api.plan.create.mock.calls as unknown as [{ selection: { entry: SourceEntry }[] }][])[0]!
+  expect(request.selection.map((x) => x.entry.name).sort()).toEqual(['p.jpg', 'y.jpg'])
+})
+
+test('a type filter still shows when a new scan has none of that type', async () => {
+  const s = scanned()
+  await scan(s)
+  await s.user.click(tab('Types'))
+  await s.user.click(await screen.findByRole('button', { name: 'Show .zip files' }))
+  s.api.scan.types.mockResolvedValue([{ type: '.jpg', files: 1, bytes: 1490 }] as never)
+  await s.user.click(screen.getByRole('button', { name: 'Scan whole account' }))
+  await waitFor(() => { expect(s.api.scan.types).toHaveBeenCalledTimes(3) })
+  expect(screen.getByRole('combobox', { name: 'Type' })).toHaveProperty('value', '.zip')
+})
+
 test('filters stay after a look at another tab', async () => {
   const s = scanned()
   await scan(s)

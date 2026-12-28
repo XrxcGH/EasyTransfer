@@ -158,7 +158,7 @@ export function FileTree({ api, accountId, tree, scan = 0, onChange: onChangeHer
               {entry.kind === 'unsupported' && <span className="note">Can't be copied</span>}
               {loading.has(id) && <span className="note">Opening…</span>}
               {scanned.get(id)?.unreadable && <span className="note">Couldn't be opened</span>}
-              {found && isFolder && <span className="note">{count(found.files, 'file')}</span>}
+              {found && isFolder && <span className="note file-count">{count(found.files, 'file')}</span>}
               {found && whole !== null && <Share part={found.bytes} whole={whole} />}
               {size != null && <span className="size">{bytes(size)}</span>}
             </div>

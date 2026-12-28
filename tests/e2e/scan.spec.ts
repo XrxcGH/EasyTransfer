@@ -7,14 +7,14 @@ test('scans, picks a file from the list, leaves a type out, and copies the rest'
   const f = folders()
   write(f.source, {
     'Photos/2025/beach.jpg': Buffer.alloc(200_000, 7), 'Photos/2025/beach copy.jpg': Buffer.alloc(200_000, 7), 'Photos/cache.tmp': Buffer.alloc(50_000, 1),
-    'Backups/old.zip': Buffer.alloc(400_000, 3), 'Backups/list.txt': 'list'
+    'Backups/old.zip': Buffer.alloc(400_000, 3), 'Backups/list.txt': 'list', 'Survey.form': ''
   })
   const before = snapshot(f.source)
   const { app, page } = await launch(f)
   const problems: string[] = []
   page.on('console', (m) => { if (m.type() === 'error') problems.push(m.text()) })
   await page.getByRole('button', { name: 'Scan whole account' }).click()
-  await expect(page.getByText('5 files, 850 KB')).toBeVisible()
+  await expect(page.getByText('6 files, 850 KB')).toBeVisible()
   await page.getByRole('button', { name: 'Open My Drive' }).click()
   await expect(page.getByRole('treeitem', { name: 'Photos' })).toContainText('53%')
 
@@ -27,6 +27,7 @@ test('scans, picks a file from the list, leaves a type out, and copies the rest'
   const widthOf = async (text: string): Promise<number> => (await page.locator('.panel .name', { hasText: text }).first().boundingBox())!.width
   expect(await cutOff()).toEqual([])
   expect(await widthOf('Photos')).toBeGreaterThan(70)
+  await expect(page.getByText("Can't be copied")).toBeVisible()
   for (const tab of ['Types', 'Files', 'Duplicates']) {
     await page.getByRole('tab', { name: tab }).click()
     await page.locator('.scan-list li').first().waitFor()
