@@ -9,17 +9,19 @@ import { bytes, count, duration } from '../format'
 import { useTask } from '../use-task'
 
 interface Props { api: Api; id: string; again: CopyAgain }
+type Sizes = Pick<Progress, 'bytesDone' | 'bytesKnown'>
 
 /** One transfer, from its first file to its report. */
 export function Transfer({ api, id, again }: Props) {
   const [row, setRow] = useState<HistoryRow | null>(null)
   const [progress, setProgress] = useState<Progress | null>(null)
+  const [saved, setSaved] = useState<Sizes | null>(null)
   /** Goes up whenever the copy stops. A quick retry goes from finished to finished, and still needs a new report. */
   const [stops, setStops] = useState(0)
   const { problem, run } = useTask()
   const refresh = useCallback(() => run(async () => {
     const latest = await api.transfers.current()
-    if (latest?.transferId === id) setProgress(latest)
+    if (latest?.transferId === id) setProgress(latest); else setSaved(await api.transfers.sizes(id))
     setRow((await api.transfers.history()).find((r) => r.id === id) ?? null)
   }), [api, id, run])
 
@@ -37,11 +39,11 @@ export function Transfer({ api, id, again }: Props) {
   if (!row) return <ProblemNote problem={problem} />
   const now = progress ? { ...row, state: progress.state, pauseReason: progress.pauseReason, counts: progress.counts } : row
   return now.state === 'running' || now.state === 'paused' || now.state === 'planned'
-    ? <Copying api={api} row={now} progress={progress} refresh={refresh} />
+    ? <Copying api={api} row={now} progress={progress} sizes={progress ?? saved} refresh={refresh} />
     : <Report key={stops} api={api} row={now} again={again} refresh={refresh} />
 }
 
-function Copying({ api, row, progress, refresh }: { api: Api; row: HistoryRow; progress: Progress | null; refresh(): Promise<void> }) {
+function Copying({ api, row, progress, sizes, refresh }: { api: Api; row: HistoryRow; progress: Progress | null; sizes: Sizes | null; refresh(): Promise<void> }) {
   const [asking, setAsking] = useState(false)
   const [signingIn, setSigningIn] = useState(false)
   const waiting = useRef(false)
@@ -53,7 +55,7 @@ function Copying({ api, row, progress, refresh }: { api: Api; row: HistoryRow; p
   const total = Object.values(row.counts).reduce((a, b) => a + b, 0)
   const done = total - row.counts.pending - row.counts.copying
   // Small files hardly move the size, and Google files have none, so fall back to counting.
-  const share = progress && progress.bytesKnown > 0 ? progress.bytesDone / progress.bytesKnown : total > 0 ? done / total : 0
+  const share = sizes && sizes.bytesKnown > 0 ? sizes.bytesDone / sizes.bytesKnown : total > 0 ? done / total : 0
   const percent = Math.min(done === total ? 100 : 99, Math.floor(share * 100))
   const reason = row.pauseReason ?? 'user'
   const left = progress && progress.bytesPerSecond > 0 ? (progress.bytesKnown - progress.bytesDone) / progress.bytesPerSecond : null
@@ -77,7 +79,7 @@ function Copying({ api, row, progress, refresh }: { api: Api; row: HistoryRow; p
           </div>
           <p>
             {done.toLocaleString()} of {count(total, 'item')} done
-            {progress && progress.bytesKnown > 0 && `, ${bytes(progress.bytesDone)} of ${bytes(progress.bytesKnown)}`}
+            {sizes && sizes.bytesKnown > 0 && `, ${bytes(sizes.bytesDone)} of ${bytes(sizes.bytesKnown)}`}
             {!paused && left !== null && `. Finishes in ${duration(left)} at ${bytes(progress!.bytesPerSecond)} a second.`}
           </p>
           <p className="path note">Saving to {row.destRoot}</p>

@@ -185,6 +185,12 @@ test('a copy that carries on just as its account is removed is canceled too', as
   expect(runner.cancel).toHaveBeenCalledWith('t')
 })
 
+test('gives the finished and total size of a copy', async () => {
+  store.transfers.create(transfer({ id: 't', state: 'paused' }), [item('a', { state: 'copied' }), item('b')])
+  expect(await api().call('transfers.sizes', ['t'])).toEqual({ ok: true, value: store.transfers.sizes('t') })
+  expect(store.transfers.sizes('t').bytesKnown).toBe(2 * store.transfers.sizes('t').bytesDone)
+})
+
 test('gives the size of a folder, or nothing if it cannot be read', async () => {
   expect(value(await api().call('browse.size', ['a1', top]))).toBe(42)
   const client = () => fakeClient(() => { throw new EngineError(500, 'x') })
