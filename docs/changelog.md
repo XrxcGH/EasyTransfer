@@ -2,7 +2,7 @@
 
 What changed in each version of OverEasy.
 
-## Unreleased
+## 1.0.0
 
 - **Name**: test builds had other names. If you have one, uninstall it first, then connect your accounts again.
 - **Copying**: copy files and folders from Google Drive, Dropbox, and IONOS HiDrive to your computer, with the same folder structure.
@@ -18,3 +18,12 @@ What changed in each version of OverEasy.
 - **Progress**: see how much is copied and how much is left. A file that can't be copied no longer keeps the bar from reaching the end.
 - **Appearance**: choose Dark or Light mode. Windows contrast themes work too.
 - **About**: read the license, the third-party notices, and what happens to your information, all inside the app.
+
+### Good to know
+
+- Google shows a warning at sign-in, because it hasn't reviewed the app yet. Until it does, only the first 100 people can connect Google Drive.
+- Dropbox hasn't reviewed the app yet either. Until it does, up to 500 people can connect Dropbox.
+- HiDrive and the Mac app pass their automated tests, but haven't been tried with a real account or by hand on a real Mac yet.
+- Windows and macOS also warn when you first open the app, because it isn't signed with a paid certificate. The [install guide](https://github.com/XrxcGH/OverEasy/blob/main/docs/guides/install.md) shows what to choose.
+- Files are copied to your computer or an external drive. Copying from one service to another isn't available yet.
+- If you pause a copy, a file that was only partly copied starts again.

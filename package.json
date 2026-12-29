@@ -1,7 +1,7 @@
 {
   "name": "overeasy",
   "productName": "OverEasy",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "description": "Copies files and folders out of Google Drive, Dropbox, and HiDrive",
   "author": "Eric Dean",
   "license": "Apache-2.0",

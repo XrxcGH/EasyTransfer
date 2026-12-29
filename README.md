@@ -4,7 +4,9 @@
 
 A Windows and Mac app that copies files and folders out of Google Drive, Dropbox, and IONOS HiDrive. Folder structure stays the same, and Google Docs, Sheets, and Slides are saved as Office files and PDFs.
 
-> **In development.** There is nothing to download yet, and connections to real accounts have not been tested.
+## Get the app
+
+Download it for Windows or Mac from [Releases](https://github.com/XrxcGH/OverEasy/releases/latest), then open it and sign in to your account. There is nothing else to set up. The [install guide](docs/guides/install.md) explains the warnings you may see.
 
 ## Principles
 
@@ -38,7 +40,7 @@ npm run dev
 | `npm run lint` | Lint |
 | `npm run dist` | Builds the installer for this system |
 
-Connecting to Google Drive or Dropbox needs your own app registration: see [App registrations](docs/guides/app-registration.md). The [design and plan](docs/superpowers/) explain how it is built, under its earlier name.
+If you build the app yourself, connecting to Google Drive or Dropbox needs your own app registration: see [App registrations](docs/guides/app-registration.md). The [design and plan](docs/superpowers/) explain how it is built, under its earlier name.
 
 Copying is done by [rclone](https://rclone.org), a separate MIT-licensed project.
 
