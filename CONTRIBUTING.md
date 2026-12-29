@@ -1,6 +1,6 @@
-# Contributing to Filefall
+# Contributing to OverEasy
 
-Thank you for helping. Filefall is in development, so expect things to move.
+Thank you for helping. OverEasy is in development, so expect things to move.
 
 ## Before you start
 
@@ -39,4 +39,4 @@ One line, `KEYWORD: Sentence-case summary`, where KEYWORD is ADD, UPDATE, FIX, D
 
 ## Sign your work (DCO)
 
-Filefall uses the [Developer Certificate of Origin](https://developercertificate.org/) instead of a contributor license agreement. Every commit in a pull request from an outside contributor must carry a sign-off line, which `git commit -s` adds for you. A check on each pull request confirms it. By signing off, you certify that you wrote the change or have the right to submit it under the Apache License 2.0.
+OverEasy uses the [Developer Certificate of Origin](https://developercertificate.org/) instead of a contributor license agreement. Every commit in a pull request from an outside contributor must carry a sign-off line, which `git commit -s` adds for you. A check on each pull request confirms it. By signing off, you certify that you wrote the change or have the right to submit it under the Apache License 2.0.

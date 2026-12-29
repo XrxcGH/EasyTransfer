@@ -1,10 +1,10 @@
 # Changelog
 
-What changed in each version of Filefall.
+What changed in each version of OverEasy.
 
 ## 1.0.0
 
-- **Name**: test builds were called EasyTransfer. If you have one, uninstall it first, then connect your accounts again.
+- **Name**: test builds were called EasyTransfer, then Filefall. If you have one, uninstall it first, then connect your accounts again.
 - **Copying**: copy files and folders from Google Drive, Dropbox, and IONOS HiDrive to your computer, with the same folder structure.
 - **Google files**: Docs, Sheets, and Slides are saved as Office files, PDFs, or both.
 - **Copy again**: a repeat copy adds only what changed. An edited file gets a numbered copy, and nothing is overwritten.
@@ -22,6 +22,6 @@ What changed in each version of Filefall.
 ### Good to know
 
 - Google shows a warning at sign-in, because it hasn't reviewed the app yet. Until it does, only the first 100 people can connect Google Drive.
-- Windows and macOS also warn when you first open the app, because it isn't signed with a paid certificate. The [install guide](https://github.com/XrxcGH/Filefall/blob/main/docs/guides/install.md) shows what to choose.
+- Windows and macOS also warn when you first open the app, because it isn't signed with a paid certificate. The [install guide](https://github.com/XrxcGH/OverEasy/blob/main/docs/guides/install.md) shows what to choose.
 - Files are copied to your computer or an external drive. Copying from one service to another isn't available yet.
 - If you pause a copy, a file that was only partly copied starts again.

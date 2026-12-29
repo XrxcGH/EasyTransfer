@@ -7,7 +7,7 @@ await main(async (e) => {
   const doc = (await e.list(`drive,show_all_gdocs=true,root_folder_id=${folder.ID}:`)).find((f) => f.Name === 'Small Doc')
   await check('a shared Google Doc stays a Google Doc', async () => {
     assert(doc, 'no Google Doc named "Small Doc"')
-    const name = `Filefall native test ${Date.now()}`
+    const name = `OverEasy native test ${Date.now()}`
     await e.call('backend/command', { command: 'copyid', fs: 'drive-destination,show_all_gdocs=true:', arg: [doc.ID, `drive-destination,show_all_gdocs=true:${name}`] })
     const made = (await e.list('drive-destination,show_all_gdocs=true:')).find((f) => f.Name === name)
     assert(made?.MimeType === 'application/vnd.google-apps.document', `arrived as ${made?.MimeType ?? 'nothing'}`)

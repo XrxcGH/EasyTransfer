@@ -1,6 +1,6 @@
 import { MAKER } from '../../shared/app-info'
-import icon24 from '../brand/landing-24.svg'
-import icon48 from '../brand/landing-48.svg'
+import icon24 from '../brand/icon-24.svg'
+import icon48 from '../brand/icon-48.svg'
 
 /** The app's icon. Each size has its own drawing, so that its edges stay sharp. */
 export function AppMark({ large = false }: { large?: boolean }) {
