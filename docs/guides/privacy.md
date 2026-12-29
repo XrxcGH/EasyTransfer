@@ -8,7 +8,7 @@ When you connect Google Drive, Dropbox, or IONOS HiDrive, Filefall reads:
 
 - the names, sizes, dates, and folders of your files, to show them and plan a copy
 - the contents of the files you choose, to copy them to your computer
-- an account number from Google Drive or Dropbox, to check that you sign in again with the same account
+- an account number, and for HiDrive also your user name, to check that you sign in again with the same account
 
 It uses this only to copy the files you choose. Nothing is sent to the maker of Filefall, sold, or shared with anyone else.
 
@@ -17,6 +17,7 @@ Google Drive and HiDrive access is read only. Dropbox's sign-in also allows edit
 ## What stays on your computer
 
 - **Your sign-ins** are kept in an encrypted file. You sign in on the service's own page, so Filefall never sees your password. Another program running under your computer account could still ask for the key to that file.
+- **Your account number**, and for HiDrive your user name, are saved with the account's name.
 - **Your past copies**, including file names, are saved so you can see and repeat them.
 - **The files you copied** are saved in the folder you choose.
 
