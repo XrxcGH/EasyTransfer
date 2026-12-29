@@ -1,6 +1,6 @@
 # Real-account tests
 
-Automated tests use folders on the computer, never real accounts. These checks use a test account for each service. None of them has been run yet.
+Automated tests use folders on the computer, never real accounts. These checks use a test account for each service. Connecting and copying passed on Windows with Google Drive and Dropbox. The rest have not been run yet.
 
 ## Before you start
 
@@ -11,8 +11,8 @@ Automated tests use folders on the computer, never real accounts. These checks u
 
 | Check | Expected | Google Drive | Dropbox | HiDrive |
 |---|---|---|---|---|
-| Connect the account | It appears under **Accounts** as connected | Not run | Not run | Not run |
-| Copy the test folder | Every item is copied or listed with a reason | Not run | Not run | Not run |
+| Connect the account | It appears under **Accounts** as connected | Passed, 2026-12-29 | Passed, 2026-12-29 | Not run |
+| Copy the test folder | Every item is copied or listed with a reason | Passed, 2026-12-29 | Passed, 2026-12-29 | Not run |
 | Copy 10 GB, and turn the network off for a minute | It pauses, then carries on by itself | Not run | Not run | Not run |
 | End the app from Task Manager or Activity Monitor during a copy | **Resume** finishes it without copying finished files again | Not run | Not run | Not run |
 | Edit two files at the source, then choose **Copy again** | Only two numbered copies are added | Not run | Not run | Not run |
