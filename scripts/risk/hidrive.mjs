@@ -3,7 +3,7 @@ import { assert, check, main, saveFixture, testFolder, work } from './common.mjs
 await main(async (e) => {
   await e.connect('hidrive', 'hidrive', { scope_access: 'ro' })
   await testFolder(e, 'hidrive:')
-  const files = await e.list('hidrive:', 'Filefall Test', ['hidrive'])
+  const files = await e.list('hidrive:', 'OverEasy Test', ['hidrive'])
   saveFixture('hidrive/list.json', files)
   const file = files.find((f) => !f.IsDir)
   await check('lists files with checksums', () => assert(file?.Hashes?.hidrive, 'no checksum returned'))

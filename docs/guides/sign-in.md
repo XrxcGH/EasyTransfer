@@ -1,28 +1,28 @@
 # Connect an account
 
-1. In Filefall, open **Accounts** and choose Google Drive, Dropbox, or IONOS HiDrive.
+1. In OverEasy, open **Accounts** and choose Google Drive, Dropbox, or IONOS HiDrive.
    You can also get there from **Settings**.
-2. Your web browser opens. Sign in there. Filefall never sees your password.
-3. Allow access, then return to Filefall.
+2. Your web browser opens. Sign in there. OverEasy never sees your password.
+3. Allow access, then return to OverEasy.
 
 ## "Google hasn't verified this app"
 
-This is expected. Google shows it for apps that haven't gone through its public review yet. Continue only if you got Filefall from this repository's Releases page: choose **Advanced**, then **Go to Filefall**.
+This is expected. Google shows it for apps that haven't gone through its public review yet. Continue only if you got OverEasy from this repository's Releases page: choose **Advanced**, then **Go to OverEasy**.
 
-## What each service allows Filefall to do
+## What each service allows OverEasy to do
 
 | Service | Access |
 |---|---|
 | Google Drive | Read files only |
 | IONOS HiDrive | Read files only |
-| Dropbox | The sign-in page also lists editing and sharing, because the copying engine always asks for them. Filefall only reads your files. |
+| Dropbox | The sign-in page also lists editing and sharing, because the copying engine always asks for them. OverEasy only reads your files. |
 
 ## "Your administrator blocked this app"
 
 Some organizations choose which apps their members may use. Send your administrator this:
 
-> Please allow Filefall to read files in my account. I use it to copy my own files.
+> Please allow OverEasy to read files in my account. I use it to copy my own files.
 
 ## Being asked to sign in again
 
-This can happen if you change your password, remove Filefall from your account, or don't use a HiDrive account for 60 days. Choose **Sign in again**, and use the same account as before. If you pick a different one, nothing changes, and you can connect it as a new account. Your history and unfinished copies are kept.
+This can happen if you change your password, remove OverEasy from your account, or don't use a HiDrive account for 60 days. Choose **Sign in again**, and use the same account as before. If you pick a different one, nothing changes, and you can connect it as a new account. Your history and unfinished copies are kept.

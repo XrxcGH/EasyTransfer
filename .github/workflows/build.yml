@@ -49,9 +49,9 @@ jobs:
       - name: Check the Mac app
         if: runner.os == 'macOS'
         run: |
-          app=dist/mac-universal/Filefall.app
+          app=dist/mac-universal/OverEasy.app
           codesign --verify --deep --strict --verbose=2 "$app"
-          for file in "$app/Contents/MacOS/Filefall" "$app/Contents/Resources/rclone/rclone"; do
+          for file in "$app/Contents/MacOS/OverEasy" "$app/Contents/Resources/rclone/rclone"; do
             archs="$(lipo -archs "$file")"; echo "$file: $archs"
             [[ "$archs" == *x86_64* && "$archs" == *arm64* ]]
           done
@@ -60,9 +60,9 @@ jobs:
         run: node scripts/smoke.mjs
       - uses: actions/upload-artifact@v4
         with:
-          name: filefall-${{ matrix.name }}
+          name: overeasy-${{ matrix.name }}
           path: |
-            dist/Filefall-*-setup.exe
-            dist/Filefall-*-mac.dmg
+            dist/OverEasy-*-setup.exe
+            dist/OverEasy-*-mac.dmg
           if-no-files-found: error
           retention-days: 30

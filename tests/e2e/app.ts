@@ -49,7 +49,7 @@ test.afterEach(() => {
 
 export async function launch(f: Folders): Promise<{ app: ElectronApplication; page: Page }> {
   const app = await electron.launch({
-    args: ['.', `--user-data-dir=${f.profile}`], env: { ...process.env as Record<string, string>, FILEFALL_BACKGROUND: '1', FILEFALL_TEST_SOURCE: f.source, FILEFALL_TEST_DEST: f.dest }
+    args: ['.', `--user-data-dir=${f.profile}`], env: { ...process.env as Record<string, string>, OVEREASY_BACKGROUND: '1', OVEREASY_TEST_SOURCE: f.source, OVEREASY_TEST_DEST: f.dest }
   })
   running.set(app, await app.evaluate(() => process.pid))
   app.on('close', () => { running.delete(app) })

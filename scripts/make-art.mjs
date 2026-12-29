@@ -11,18 +11,18 @@ const font = pathToFileURL(join(brand, 'fonts/hanken-grotesk-latin-wght-normal.w
 /** Each small size has its own drawing. Larger ones come from the 32 px drawing. */
 const DRAWN = [16, 24, 32, 48]
 
-const icon = (size) => readFileSync(join(brand, `landing-${DRAWN.includes(size) ? size : 32}.svg`), 'utf8')
+const icon = (size) => readFileSync(join(brand, `icon-${DRAWN.includes(size) ? size : 32}.svg`), 'utf8')
   .replace(/ width="\d+" height="\d+">/, ` width="${size}" height="${size}">`)
 const page = (body) => `<!doctype html><style>
   @font-face { font-family: 'Hanken Grotesk'; src: url(${font}); font-weight: 100 900 }
   body { margin: 0; overflow: hidden; font-family: 'Hanken Grotesk' } body > * { position: absolute; left: 0; right: 0; text-align: center; line-height: 1 } svg { display: block; margin: auto }</style>${body}`
 const tile = (size, inset = 0) => page(`<div style="top:${inset}px;left:${inset}px;right:auto">${icon(size - 2 * inset)}</div>`)
 const sidebar = page(`<style>div { width: 164px }</style><div style="top:0;height:314px;background:#eef3f2"></div><div style="top:76px">${icon(48)}</div>
-  <div style="top:140px;font-weight:800;font-size:22px;color:#14302f">Filefall</div><div style="top:282px;font-weight:500;font-size:12px;color:#45605e">Made by Eric Dean</div>`)
+  <div style="top:140px;font-weight:800;font-size:22px;color:#14302f">OverEasy</div><div style="top:282px;font-weight:500;font-size:12px;color:#45605e">Made by Eric Dean</div>`)
 
 async function draw(html, width, height) {
   const window = new BrowserWindow({ width: Math.max(width, 200), height: Math.max(height, 200), useContentSize: true, show: false, frame: false, transparent: true, webPreferences: { offscreen: true } })
-  const file = join(app.getPath('temp'), `filefall-art-${process.pid}.html`)
+  const file = join(app.getPath('temp'), `overeasy-art-${process.pid}.html`)
   writeFileSync(file, html)
   await window.loadFile(file)
   await window.webContents.executeJavaScript('document.fonts.ready.then(() => new Promise((r) => setTimeout(r, 300)))')

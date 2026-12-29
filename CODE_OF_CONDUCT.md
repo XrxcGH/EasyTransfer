@@ -1,6 +1,6 @@
 # Code of Conduct
 
-This code applies in every Filefall project space: the repository, issues, pull requests, discussions, and any chat or event run for the project.
+This code applies in every OverEasy project space: the repository, issues, pull requests, discussions, and any chat or event run for the project.
 
 ## What we expect
 
@@ -23,4 +23,4 @@ Report a problem privately: open the repository's **Security** tab, choose **Rep
 
 ## Credit
 
-This code is written for Filefall, drawing on the ideas common to open-source codes of conduct such as the Contributor Covenant.
+This code is written for OverEasy, drawing on the ideas common to open-source codes of conduct such as the Contributor Covenant.
