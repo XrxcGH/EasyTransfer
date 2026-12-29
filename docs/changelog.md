@@ -22,7 +22,7 @@ What changed in each version of OverEasy.
 ### Good to know
 
 - Google shows a warning at sign-in, because it hasn't reviewed the app yet. Until it does, only the first 100 people can connect Google Drive.
-- Dropbox hasn't approved the app for everyone yet. Until it does, most people can't connect Dropbox.
+- Dropbox hasn't reviewed the app yet either. Until it does, up to 500 people can connect Dropbox.
 - HiDrive and the Mac app pass their automated tests, but haven't been tried with a real account or by hand on a real Mac yet.
 - Windows and macOS also warn when you first open the app, because it isn't signed with a paid certificate. The [install guide](https://github.com/XrxcGH/OverEasy/blob/main/docs/guides/install.md) shows what to choose.
 - Files are copied to your computer or an external drive. Copying from one service to another isn't available yet.
