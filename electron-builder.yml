@@ -1,6 +1,6 @@
 # The product name is also in src/shared/app-info.ts.
-appId: com.ericjdean.filefall
-productName: Filefall
+appId: com.ericjdean.overeasy
+productName: OverEasy
 copyright: Copyright © 2026 Eric Dean
 directories: { output: dist, buildResources: build }
 files: [out/**, package.json]

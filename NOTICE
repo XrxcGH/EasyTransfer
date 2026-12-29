@@ -1,10 +1,10 @@
-Filefall
+OverEasy
 Copyright 2026 Eric Dean
 
-Filefall is licensed under the Apache License, Version 2.0. The full text
+OverEasy is licensed under the Apache License, Version 2.0. The full text
 is in the LICENSE file that comes with this NOTICE.
 
-Third-party software that ships with the Filefall app keeps its own license:
+Third-party software that ships with the OverEasy app keeps its own license:
 
 - rclone (MIT), the separate program that copies the files.
 - The Electron runtime (MIT), with the Chromium and Node.js notices Electron
@@ -17,4 +17,4 @@ Third-party software that ships with the Filefall app keeps its own license:
 licenses/THIRD-PARTY-NOTICES.md has the license texts.
 
 Google Drive, Dropbox, IONOS, and HiDrive are trademarks of their owners, who
-do not sponsor or endorse Filefall.
+do not sponsor or endorse OverEasy.

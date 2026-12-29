@@ -150,10 +150,10 @@ test('opens only web pages of the services', async () => {
 test("opens the app's own source page, and nothing else on GitHub", async () => {
   const { call, openExternal } = api()
   expect(await call('openLink', [SOURCE_URL])).toMatchObject({ ok: true })
-  for (const bad of ['https://github.com/', 'https://github.com/XrxcGH/Filefall-other', 'https://github.com/XrxcGH/Filefall/../other', 'https://x@github.com/XrxcGH/Filefall', 'http://github.com/XrxcGH/Filefall', 'https://groundworkrobotics.org/']) {
+  for (const bad of ['https://github.com/', 'https://github.com/XrxcGH/OverEasy-other', 'https://github.com/XrxcGH/OverEasy/../other', 'https://x@github.com/XrxcGH/OverEasy', 'http://github.com/XrxcGH/OverEasy', 'https://groundworkrobotics.org/']) {
     expect(await call('openLink', [bad])).toMatchObject({ ok: false })
   }
-  expect(openExternal.mock.calls).toEqual([['https://github.com/XrxcGH/Filefall']])
+  expect(openExternal.mock.calls).toEqual([['https://github.com/XrxcGH/OverEasy']])
 })
 
 test('the mode is only ever dark or light', async () => {

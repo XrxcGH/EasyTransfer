@@ -236,7 +236,7 @@ async function tour(mode: 'Dark' | 'Light', width: number, height: number): Prom
   await press('Connect Google Drive')
   await page.getByRole('button', { name: 'Cancel sign-in' }).waitFor()
   await look('accounts, signing in')
-  await reopen({ ...known, 'accounts.connect': { problem: 'Your administrator has to allow Filefall before you can connect this account.' } })
+  await reopen({ ...known, 'accounts.connect': { problem: 'Your administrator has to allow OverEasy before you can connect this account.' } })
   await press('Accounts')
   await press('Connect Google Drive')
   await page.getByRole('alert').waitFor()

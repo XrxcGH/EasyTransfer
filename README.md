@@ -1,6 +1,6 @@
-<img src="src/renderer/brand/landing-48.svg" width="48" height="48" alt="">
+<img src="src/renderer/brand/icon-48.svg" width="48" height="48" alt="">
 
-# Filefall
+# OverEasy
 
 A Windows and Mac app that copies files and folders out of Google Drive, Dropbox, and IONOS HiDrive. Folder structure stays the same, and Google Docs, Sheets, and Slides are saved as Office files and PDFs.
 
@@ -15,7 +15,7 @@ A Windows and Mac app that copies files and folders out of Google Drive, Dropbox
 
 ## Guides
 
-- [Install Filefall](docs/guides/install.md)
+- [Install OverEasy](docs/guides/install.md)
 - [Connect an account](docs/guides/sign-in.md)
 - [Privacy](docs/guides/privacy.md)
 - [Changelog](docs/changelog.md)

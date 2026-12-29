@@ -19,11 +19,11 @@ import { rawText } from './user-error'
 const PAGE = process.env.ELECTRON_RENDERER_URL && !app.isPackaged
   ? process.env.ELECTRON_RENDERER_URL : pathToFileURL(join(import.meta.dirname, '../renderer/index.html')).href
 /** Whole-app tests copy from one folder to another instead of using real accounts. Installed apps ignore this. */
-const testing = !app.isPackaged && process.env.FILEFALL_TEST_SOURCE
-  ? { source: resolve(process.env.FILEFALL_TEST_SOURCE), dest: resolve(process.env.FILEFALL_TEST_DEST ?? '.') } : null
+const testing = !app.isPackaged && process.env.OVEREASY_TEST_SOURCE
+  ? { source: resolve(process.env.OVEREASY_TEST_SOURCE), dest: resolve(process.env.OVEREASY_TEST_DEST ?? '.') } : null
 
 /** Automated tests keep the window off the screen, so they never interrupt the person at the computer. */
-const inBackground = process.env.FILEFALL_BACKGROUND === '1'
+const inBackground = process.env.OVEREASY_BACKGROUND === '1'
 if (inBackground) app.commandLine.appendSwitch('disable-features', 'CalculateNativeWinOcclusion')
 
 /** The same colors as --titlebar-bg and --titlebar-text in brand/tokens.css. */

@@ -1,6 +1,6 @@
 [
   {
-    "Path": "Filefall Test/Old",
+    "Path": "OverEasy Test/Old",
     "Name": "Old",
     "Size": -1,
     "MimeType": "inode/directory",
@@ -8,7 +8,7 @@
     "IsDir": true
   },
   {
-    "Path": "Filefall Test/a b.txt",
+    "Path": "OverEasy Test/a b.txt",
     "Name": "a b.txt",
     "Size": 4,
     "MimeType": "text/plain",

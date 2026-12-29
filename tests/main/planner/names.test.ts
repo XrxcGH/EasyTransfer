@@ -39,7 +39,7 @@ test('leaves ordinary names alone', () => {
 })
 
 test('keeps clear of names the app uses for unfinished files', () => {
-  expect(safeName('.filefall-1-pdf.part', 'darwin').changed).toBe(true)
+  expect(safeName('.overeasy-1-pdf.part', 'darwin').changed).toBe(true)
 })
 
 test('shortens long names but keeps the extension and room for a number', () => {

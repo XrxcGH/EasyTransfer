@@ -105,9 +105,9 @@ test('Dropbox reads files, folders, and Paper', async () => {
 })
 
 test('HiDrive items are known by account and path', async () => {
-  const folder = entry({ kind: 'folder', location: { fs: 'acct:', remote: 'Filefall Test', id: null } })
+  const folder = entry({ kind: 'folder', location: { fs: 'acct:', remote: 'OverEasy Test', id: null } })
   const list = await hidrive!.list(fakeClient(() => ({ list: fixture('hidrive') })), folder)
-  expect(list[1]).toMatchObject({ key: 'acct:Filefall Test/a b.txt', hashes: { hidrive: 'eee' }, size: 4 })
+  expect(list[1]).toMatchObject({ key: 'acct:OverEasy Test/a b.txt', hashes: { hidrive: 'eee' }, size: 4 })
   expect(list[0]?.kind).toBe('folder')
 })
 

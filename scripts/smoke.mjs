@@ -6,10 +6,10 @@ import { existsSync, mkdtempSync, readFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
-const binary = process.argv[2] ?? (process.platform === 'win32' ? 'dist/win-unpacked/Filefall.exe' : 'dist/mac-universal/Filefall.app/Contents/MacOS/Filefall')
-const profile = mkdtempSync(join(tmpdir(), 'filefall-smoke-'))
+const binary = process.argv[2] ?? (process.platform === 'win32' ? 'dist/win-unpacked/OverEasy.exe' : 'dist/mac-universal/OverEasy.app/Contents/MacOS/OverEasy')
+const profile = mkdtempSync(join(tmpdir(), 'overeasy-smoke-'))
 // Test mode must do nothing in a packaged app.
-const env = { ...process.env, FILEFALL_BACKGROUND: '1', FILEFALL_TEST_SOURCE: profile, FILEFALL_TEST_DEST: profile }
+const env = { ...process.env, OVEREASY_BACKGROUND: '1', OVEREASY_TEST_SOURCE: profile, OVEREASY_TEST_DEST: profile }
 const child = spawn(binary, [`--user-data-dir=${profile}`, '--remote-debugging-port=0', '--use-mock-keychain'], { env, stdio: 'ignore' })
 const closed = new Promise((done) => { child.once('exit', done) })
 const deadline = Date.now() + 40_000
