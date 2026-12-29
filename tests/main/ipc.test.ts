@@ -5,6 +5,7 @@ import { EngineError } from '../../src/main/engine/client'
 import { createApi, type ApiDeps } from '../../src/main/ipc'
 import { openStore, type Store } from '../../src/main/store'
 import { UserError } from '../../src/main/user-error'
+import { SOURCE_URL } from '../../src/shared/app-info'
 import type { PlanResult } from '../../src/shared/ipc'
 import type { SourceEntry } from '../../src/shared/types'
 import { tempDir } from '../helpers/engine'
@@ -23,13 +24,13 @@ beforeEach(() => {
 })
 function api(over: Partial<ApiDeps> = {}) {
   const runner = { busy: false, latest: null, start: vi.fn(), pause: vi.fn(), resume: vi.fn(), cancel: vi.fn(), retryFailed: vi.fn() }
-  const openExternal = vi.fn(() => Promise.resolve())
+  const openExternal = vi.fn((_url: string) => Promise.resolve())
   const a = createApi({
     store, client: () => fakeClient(() => ({ bytes: 42, count: 1 })), runner: runner as unknown as ApiDeps['runner'], platform: 'win32',
     accounts: { connect: vi.fn(), reconnect: vi.fn(), remove: vi.fn(), markNeedsSignIn: vi.fn(), refresh: vi.fn() },
     providers: { drive: treeProvider({ Top: [file] }), dropbox: { ...treeProvider({}), service: 'dropbox', registered: false } },
     chooseFolder: () => Promise.resolve(parent), chooseSaveFile: () => Promise.resolve(null), openPath: vi.fn(() => Promise.resolve()),
-    openExternal, onFound: () => {}, setTheme: () => {}, ...over
+    openExternal, onFound: () => {}, setMode: () => {}, ...over
   })
   return { call: a.dispatch, runner, openExternal }
 }
@@ -144,6 +145,23 @@ test('opens only web pages of the services', async () => {
     expect(await call('openLink', [bad])).toMatchObject({ ok: false })
   }
   expect(openExternal).toHaveBeenCalledTimes(2)
+})
+
+test("opens the app's own source page, and nothing else on GitHub", async () => {
+  const { call, openExternal } = api()
+  expect(await call('openLink', [SOURCE_URL])).toMatchObject({ ok: true })
+  for (const bad of ['https://github.com/', 'https://github.com/XrxcGH/Filefall-other', 'https://github.com/XrxcGH/Filefall/../other', 'https://x@github.com/XrxcGH/Filefall', 'http://github.com/XrxcGH/Filefall', 'https://groundworkrobotics.org/']) {
+    expect(await call('openLink', [bad])).toMatchObject({ ok: false })
+  }
+  expect(openExternal.mock.calls).toEqual([['https://github.com/XrxcGH/Filefall']])
+})
+
+test('the mode is only ever dark or light', async () => {
+  const setMode = vi.fn()
+  const { call } = api({ setMode })
+  for (const mode of ['dark', 'light']) expect(await call('setMode', [mode])).toMatchObject({ ok: true })
+  for (const bad of [['blue'], [''], [], ['dark', 'light']]) expect(await call('setMode', bad)).toMatchObject({ ok: false })
+  expect(setMode.mock.calls).toEqual([['dark'], ['light']])
 })
 
 test('an account in use cannot be removed', async () => {

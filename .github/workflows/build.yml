@@ -49,9 +49,9 @@ jobs:
       - name: Check the Mac app
         if: runner.os == 'macOS'
         run: |
-          app=dist/mac-universal/EasyTransfer.app
+          app=dist/mac-universal/Filefall.app
           codesign --verify --deep --strict --verbose=2 "$app"
-          for file in "$app/Contents/MacOS/EasyTransfer" "$app/Contents/Resources/rclone/rclone"; do
+          for file in "$app/Contents/MacOS/Filefall" "$app/Contents/Resources/rclone/rclone"; do
             archs="$(lipo -archs "$file")"; echo "$file: $archs"
             [[ "$archs" == *x86_64* && "$archs" == *arm64* ]]
           done
@@ -60,9 +60,9 @@ jobs:
         run: node scripts/smoke.mjs
       - uses: actions/upload-artifact@v4
         with:
-          name: easytransfer-${{ matrix.name }}
+          name: filefall-${{ matrix.name }}
           path: |
-            dist/EasyTransfer-*-setup.exe
-            dist/EasyTransfer-*-mac.dmg
+            dist/Filefall-*-setup.exe
+            dist/Filefall-*-mac.dmg
           if-no-files-found: error
           retention-days: 30

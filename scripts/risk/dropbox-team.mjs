@@ -1,6 +1,6 @@
 import { assert, check, env, main, saveFixture, work } from './common.mjs'
 await main(async (e) => {
-  await e.connect('dropbox', 'dropbox', { client_id: env('EASYTRANSFER_DROPBOX_APP_KEY'), client_secret: env('EASYTRANSFER_DROPBOX_APP_SECRET') })
+  await e.connect('dropbox', 'dropbox', { client_id: env('FILEFALL_DROPBOX_APP_KEY'), client_secret: env('FILEFALL_DROPBOX_APP_SECRET') })
   const own = await e.list('dropbox:')
   const team = await e.list('dropbox:/')
   saveFixture('dropbox/member-root.json', own)

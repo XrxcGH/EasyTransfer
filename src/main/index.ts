@@ -2,7 +2,7 @@ import { app, BrowserWindow, dialog, ipcMain, Menu, net, powerSaveBlocker, safeS
 import { randomUUID } from 'node:crypto'
 import { join, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
-import { APP_NAME } from '../shared/app-info'
+import { APP_NAME, MAKER } from '../shared/app-info'
 import { CHANNEL, type Reply } from '../shared/ipc'
 import { createAccounts } from './accounts'
 import { createEngineHost, type EngineHost } from './engine/host'
@@ -19,17 +19,17 @@ import { rawText } from './user-error'
 const PAGE = process.env.ELECTRON_RENDERER_URL && !app.isPackaged
   ? process.env.ELECTRON_RENDERER_URL : pathToFileURL(join(import.meta.dirname, '../renderer/index.html')).href
 /** Whole-app tests copy from one folder to another instead of using real accounts. Installed apps ignore this. */
-const testing = !app.isPackaged && process.env.EASYTRANSFER_TEST_SOURCE
-  ? { source: resolve(process.env.EASYTRANSFER_TEST_SOURCE), dest: resolve(process.env.EASYTRANSFER_TEST_DEST ?? '.') } : null
+const testing = !app.isPackaged && process.env.FILEFALL_TEST_SOURCE
+  ? { source: resolve(process.env.FILEFALL_TEST_SOURCE), dest: resolve(process.env.FILEFALL_TEST_DEST ?? '.') } : null
 
 /** Automated tests keep the window off the screen, so they never interrupt the person at the computer. */
-const inBackground = process.env.EASYTRANSFER_BACKGROUND === '1'
+const inBackground = process.env.FILEFALL_BACKGROUND === '1'
 if (inBackground) app.commandLine.appendSwitch('disable-features', 'CalculateNativeWinOcclusion')
 
 /** The same colors as --titlebar-bg and --titlebar-text in brand/tokens.css. */
 const TITLE_BAR = {
-  iris: { dark: { color: '#0d0914', symbolColor: '#f5f1fb' }, light: { color: '#e7def3', symbolColor: '#1e1530' } },
-  graphite: { dark: { color: '#111418', symbolColor: '#f7f4ef' }, light: { color: '#eae5dc', symbolColor: '#1c2126' } }
+  dark: { color: '#0f1515', symbolColor: '#e8f1f0' },
+  light: { color: '#ffffff', symbolColor: '#14302f' }
 } as const
 
 let window: BrowserWindow | null = null
@@ -42,8 +42,8 @@ const secrets: SecretBox = {
 
 function createWindow(): BrowserWindow {
   const created = new BrowserWindow({
-    title: APP_NAME, width: 1100, height: 760, minWidth: 820, minHeight: 560, show: false, backgroundColor: '#15101f',
-    titleBarStyle: 'hidden', titleBarOverlay: { ...TITLE_BAR.iris.dark, height: 40 },
+    title: APP_NAME, width: 1100, height: 760, minWidth: 820, minHeight: 560, show: false, backgroundColor: '#141a1a',
+    titleBarStyle: 'hidden', titleBarOverlay: { ...TITLE_BAR.dark, height: 40 },
     webPreferences: {
       preload: join(import.meta.dirname, '../preload/index.cjs'),
       contextIsolation: true, sandbox: true, nodeIntegration: false, backgroundThrottling: !inBackground
@@ -71,7 +71,7 @@ function testProviders(source: string): Providers {
 }
 
 async function start(): Promise<void> {
-  console.log(`${APP_NAME} ${app.getVersion()}, a Groundwork Robotics project`)
+  console.log(`${APP_NAME} ${app.getVersion()}, made by ${MAKER}`)
   if (process.platform !== 'darwin') Menu.setApplicationMenu(null)
   session.defaultSession.setPermissionRequestHandler((_contents, _permission, answer) => { answer(false) })
   if (!safeStorage.isEncryptionAvailable()) {
@@ -120,7 +120,7 @@ async function start(): Promise<void> {
     openPath: (path) => shell.openPath(path),
     openExternal: (url) => shell.openExternal(url),
     onFound: (count) => { send('found', count) },
-    setTheme: (theme, mode) => { if (process.platform === 'win32') window?.setTitleBarOverlay({ ...TITLE_BAR[theme][mode], height: 40 }) },
+    setMode: (mode) => { if (process.platform === 'win32') window?.setTitleBarOverlay({ ...TITLE_BAR[mode], height: 40 }) },
     ...(testing && { ownsLocation: () => true })
   })
   ipcMain.handle(CHANNEL, async (event, method: unknown, args: unknown): Promise<Reply> => {

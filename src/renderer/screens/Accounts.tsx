@@ -36,8 +36,10 @@ export function Accounts({ api, shown = true, onChanged }: { api: Api; shown?: b
               <div className="row-main"><strong>{a.label}</strong><span className="note">{nameOf(a)}</span></div>
               {removing?.id === a.id
                 ? <>
-                    {removing.paused > 0 && <span>{count(removing.paused, 'paused copy', 'paused copies')} from this account can't finish without it.</span>}
-                    <span>Files you already copied stay where they are.</span>
+                    <p className="row-question">
+                      {removing.paused > 0 && `${count(removing.paused, 'paused copy', 'paused copies')} from this account can't finish without it. `}
+                      Files you already copied stay where they are.
+                    </p>
                     <button onClick={() => { setRemoving(null) }}>Keep</button>
                     <button className="danger" disabled={busy} onClick={() => void run(async () => {
                       try { await api.accounts.remove(a.id, removing.paused > 0) } finally { setRemoving(null) }

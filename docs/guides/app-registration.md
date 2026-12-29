@@ -1,4 +1,4 @@
-# Register EasyTransfer with Google and Dropbox
+# Register Filefall with Google and Dropbox
 
 One person does this once for the whole team. Google and Dropbox sometimes rename buttons, so a label may differ slightly.
 
@@ -6,7 +6,7 @@ Never put the resulting codes in a commit, an issue, or a chat. They belong only
 
 ## Google
 
-1. Open <https://console.cloud.google.com/> and create a project named EasyTransfer.
+1. Open <https://console.cloud.google.com/> and create a project named Filefall.
 2. Under **APIs & Services > Library**, find **Google Drive API** and enable it.
 3. Open **Google Auth Platform** and choose **Get started**. Enter the app name and your contact email, and choose **External** as the audience.
 4. Under **Data Access**, add these scopes:
@@ -21,7 +21,7 @@ Unverified apps show a warning at sign-in and are limited to 100 new users for t
 
 1. Open <https://www.dropbox.com/developers/apps/create>.
 2. Choose **Scoped access**, then **Full Dropbox**. Team folders need Full Dropbox. App names must be unique across Dropbox.
-3. On the **Permissions** tab, tick `account_info.read`, `files.metadata.write`, `files.content.write`, `files.content.read`, and `sharing.write`, then submit. EasyTransfer only reads in this release, but its copying engine asks for these when signing in.
+3. On the **Permissions** tab, tick `account_info.read`, `files.metadata.write`, `files.content.write`, `files.content.read`, and `sharing.write`, then submit. Filefall only reads in this release, but its copying engine asks for these when signing in.
 4. On the **Settings** tab, add the redirect address `http://localhost:53682/`.
 5. Keep the App key and App secret.
 
@@ -35,7 +35,7 @@ Copy `.env.example` to `.env.local` in the project folder and fill in the four v
 
 ## Prepare the test accounts
 
-In both Google Drive and HiDrive, create a folder named exactly `EasyTransfer Test` at the top level.
+In both Google Drive and HiDrive, create a folder named exactly `Filefall Test` at the top level.
 
 - **HiDrive:** put any small file in it.
 - **Dropbox:** make sure at least one top-level team folder directly contains a file under 50 MB.

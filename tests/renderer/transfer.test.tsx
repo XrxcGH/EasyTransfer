@@ -54,6 +54,16 @@ test('shows progress and can pause', async () => {
   expect(api.transfers.pause).toHaveBeenCalled()
 })
 
+test.each([['only files without a size are left', 100], ['no file has a size', 0]])('gives no finishing time when %s', async (_when, known) => {
+  const api = fakeApi()
+  api.transfers.history.mockResolvedValue([row({ state: 'running', counts: counts({ copied: 115, pending: 187 }) })])
+  show(<Transfer api={api} id="t1" again={again()} />)
+  await screen.findByRole('progressbar')
+  act(() => { api.send(progress({ counts: counts({ copied: 115, pending: 187 }), bytesDone: known, bytesKnown: known, bytesPerSecond: 50 })) })
+  expect(screen.getByText('Still to copy: 187 items')).toBeTruthy()
+  expect(screen.queryByText(/Finishes in/)).toBeNull()
+})
+
 test('ignores progress from another transfer', async () => {
   const api = fakeApi()
   api.transfers.history.mockResolvedValue([row({ state: 'running', counts: counts({ pending: 4 }) })])
@@ -75,6 +85,28 @@ test.each<[PauseReason, RegExp, string]>([
   await waitFor(() => { expect(api.transfers.resume).toHaveBeenCalledWith('t1') })
 })
 
+test('while copying the bar is the only thing filled with the accent, and it is cut rather than stretched', async () => {
+  const api = fakeApi()
+  api.transfers.history.mockResolvedValue([row({ state: 'running', counts: counts({ pending: 4 }) })])
+  show(<Transfer api={api} id="t1" again={again()} />)
+  const bar = await screen.findByRole('progressbar')
+  act(() => { api.send(progress()) })
+  expect((bar.firstElementChild as HTMLElement).style.clipPath).toBe('inset(0px 75% 0px 0px)')
+  expect(screen.getByRole('button', { name: 'Pause' }).classList).not.toContain('primary')
+  act(() => { api.send(progress({ state: 'paused', pauseReason: 'user' })) })
+  expect((await screen.findByRole('button', { name: 'Resume' })).classList).toContain('primary')
+})
+
+test('brings the question about stopping into view', async () => {
+  const api = fakeApi()
+  api.transfers.history.mockResolvedValue([row({ state: 'running', counts: counts({ pending: 4 }) })])
+  const { user } = show(<Transfer api={api} id="t1" again={again()} />)
+  const scroll = vi.mocked(Element.prototype.scrollIntoView)
+  scroll.mockClear()
+  await user.click(await screen.findByRole('button', { name: 'Cancel copy' }))
+  expect(scroll.mock.contexts).toEqual([screen.getByText(/^Stop this copy/).parentElement])
+})
+
 test('asks before canceling', async () => {
   const api = fakeApi()
   api.transfers.history.mockResolvedValue([row({ state: 'running', counts: counts({ pending: 4 }) })])
@@ -91,7 +123,9 @@ test('a paused copy opened again shows how much is done by size', async () => {
   api.transfers.sizes.mockResolvedValue({ bytesDone: 2_100_000, bytesKnown: 12_600_000_000 })
   show(<Transfer api={api} id="t1" again={again()} />)
   expect((await screen.findByRole('progressbar')).getAttribute('aria-valuenow')).toBe('0')
-  expect(screen.getByText(/2 of 3 items done, 2.1 MB of/)).toBeTruthy()
+  expect(screen.getByText('Copied: 2.1 MB')).toBeTruthy()
+  expect(screen.getByText('Still to copy: 13 GB')).toBeTruthy()
+  expect(screen.getByText('2 of 3 items done')).toBeTruthy()
 })
 
 test('says that a file only partly copied starts again after a pause', async () => {

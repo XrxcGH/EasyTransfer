@@ -7,6 +7,7 @@ import type { Api, HistoryRow, PlanResult } from '../../src/shared/ipc'
 import type { ItemState, PlanSummary, Progress, ReportSummary } from '../../src/shared/types'
 
 afterEach(cleanup)
+Element.prototype.scrollIntoView = vi.fn() // jsdom has no layout, so it leaves this out
 configure({ asyncUtilTimeout: 5000 }) // the first screen can take over a second on a slow machine
 
 export const counts = (over: Partial<Record<ItemState, number>> = {}): Record<ItemState, number> =>
@@ -52,7 +53,7 @@ export function fakeApi() {
       exportCsv: vi.fn(async () => true), openFolder: vi.fn(async () => {}), current: vi.fn(async () => null as Progress | null), sizes: vi.fn(async () => ({ bytesDone: 0, bytesKnown: 0 })),
       onProgress: vi.fn((callback: (p: Progress) => void) => { listeners.add(callback); return () => { listeners.delete(callback) } })
     },
-    openLink: vi.fn(async () => {}), setTheme: vi.fn(async () => {})
+    openLink: vi.fn(async () => {}), setMode: vi.fn(async () => {})
   }
   return Object.assign(api as unknown as { [K in keyof typeof api]: (typeof api)[K] } & Api, { send: (p: Progress) => { for (const listener of listeners) listener(p) } })
 }

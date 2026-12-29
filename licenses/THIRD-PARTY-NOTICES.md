@@ -1,6 +1,6 @@
 # Third-party notices
 
-EasyTransfer includes the software below. The Archivo, Inter, and Spline Sans Mono typefaces are under the SIL Open Font License 1.1: see `OFL.txt` in this folder. The Electron runtime carries its own notices for Chromium and Node.js.
+Filefall includes the software below. The Hanken Grotesk typeface is under the SIL Open Font License 1.1: its text is in `OFL.txt`. The notices for Chromium, which is part of the Electron runtime, are in `LICENSES.chromium.html` in the app's own folder.
 
 ## rclone 1.76.1
 
