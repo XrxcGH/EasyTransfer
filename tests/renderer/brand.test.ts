@@ -3,13 +3,14 @@ import { expect, test } from 'vitest'
 
 const css = readFileSync('src/renderer/brand/tokens.css', 'utf8').replace(/\/\*[\s\S]*?\*\//g, '')
 
-test('the title bar buttons use the brand colors in every theme', () => {
+test('the title bar buttons use the brand colors in both modes', () => {
   const main = readFileSync('src/main/index.ts', 'utf8')
   const tokens = (name: string): string[] => [...css.matchAll(new RegExp(`--titlebar-${name}: (#\\w+)`, 'g'))].map((m) => m[1]!)
   const code = (name: string): string[] => [...main.matchAll(new RegExp(`\\b${name}: '(#\\w+)'`, 'g'))].map((m) => m[1]!)
-  expect(tokens('bg')).toHaveLength(4)
+  expect(tokens('bg')).toHaveLength(2)
   expect(code('color')).toEqual(tokens('bg'))
   expect(code('symbolColor')).toEqual(tokens('text'))
+  expect(code('backgroundColor')).toEqual([looks.Dark['--bg']]) // the window before its page has loaded
 })
 
 test('styles use brand tokens, never their own colors or web addresses', () => {
@@ -30,11 +31,8 @@ const block = (selector: string): Record<string, string> => {
   return Object.fromEntries([...css.slice(start, css.indexOf('\n}', start)).matchAll(/(--[\w-]+):\s*([^;]+);/g)].map((m) => [m[1]!, m[2]!.trim()]))
 }
 const base = { ...block(':root'), ...block(":root[data-theme='dark']") }
-const graphite = { ...base, ...block(":root[data-theme-colors='graphite']") }
 const looks = {
-  'Iris Dark': base, 'Iris Light': { ...base, ...block(":root[data-theme='light']") },
-  'Graphite Dark': graphite,
-  'Graphite Light': { ...base, ...block(":root[data-theme='light']"), ...block(":root[data-theme-colors='graphite']"), ...block(":root[data-theme-colors='graphite'][data-theme='light']") }
+  Dark: base, Light: { ...base, ...block(":root[data-theme='light']") }
 }
 
 function color(tokens: Record<string, string>, name: string): Color {
@@ -58,14 +56,16 @@ const contrast = (a: Color, b: Color): number => (Math.max(light(a), light(b)) +
 const PAIRS: [string, string[], number][] = [
   ...['bg', 'bg-2', 'panel', 'panel-2', 'panel-hover'].map((s): [string, string[], number] => ['text', [s], 4.5]),
   ...['bg', 'bg-2', 'panel', 'panel-hover'].map((s): [string, string[], number] => ['text-2', [s], 4.5]),
-  ...['bg', 'bg-2', 'panel'].map((s): [string, string[], number] => ['muted', [s], 4.5]),
+  ...['bg', 'bg-2', 'panel', 'field', 'panel-hover'].map((s): [string, string[], number] => ['muted', [s], 4.5]),
   ['accent', ['bg'], 4.5], ['accent', ['panel'], 4.5], ['text', ['accent-soft', 'bg-2'], 4.5],
   ['card-head-text', ['card-head-bg'], 4.5], ['btn-primary-text', ['btn-primary-bg'], 4.5], ['btn-primary-text', ['btn-primary-hover'], 4.5],
   ['on-stop', ['stop-btn'], 4.5], ['titlebar-text', ['titlebar-bg'], 4.5],
   ['go', ['go-soft', 'bg'], 4.5], ['warn', ['warn-soft', 'bg'], 4.5], ['accent-strong', ['info-soft', 'bg'], 4.5],
   ...['info', 'warn', 'stop'].map((s): [string, string[], number] => ['text', [`${s}-soft`, 'bg'], 4.5]),
-  ...['info', 'warn', 'stop'].map((s): [string, string[], number] => [s, [`${s}-soft`, 'bg'], 3]),
-  ['border-input', ['bg-2'], 3], ['border-input', ['panel'], 3], ['border-input', ['bg'], 3], ['accent', ['bg-2'], 3], ['titlebar-mark', ['titlebar-bg'], 3]
+  ...['info', 'warn'].map((s): [string, string[], number] => [s, [`${s}-soft`, 'bg'], 3]), ['stop', ['stop-soft', 'bg'], 4.5],
+  // The bar: its edge and the copied part against what is left. Folders on the map have the same color under their names.
+  ['border-input', ['away'], 3], ['accent', ['away'], 3], ['text', ['away'], 4.5],
+  ['border-input', ['field'], 3], ['border-input', ['panel'], 3], ['border-input', ['bg'], 3], ['accent', ['bg-2'], 3]
 ]
 
 test.each(Object.entries(looks))('%s is readable everywhere (WCAG AA)', (_look, tokens) => {

@@ -34,6 +34,6 @@ export function createApi(bridge: Bridge): Api {
       onProgress: (callback) => bridge.listen('progress', (p) => { callback(p as Progress) })
     },
     openLink: call('openLink'),
-    setTheme: call('setTheme')
+    setMode: call('setMode')
   }
 }

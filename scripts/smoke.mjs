@@ -6,10 +6,10 @@ import { existsSync, mkdtempSync, readFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
-const binary = process.argv[2] ?? (process.platform === 'win32' ? 'dist/win-unpacked/EasyTransfer.exe' : 'dist/mac-universal/EasyTransfer.app/Contents/MacOS/EasyTransfer')
-const profile = mkdtempSync(join(tmpdir(), 'easytransfer-smoke-'))
+const binary = process.argv[2] ?? (process.platform === 'win32' ? 'dist/win-unpacked/Filefall.exe' : 'dist/mac-universal/Filefall.app/Contents/MacOS/Filefall')
+const profile = mkdtempSync(join(tmpdir(), 'filefall-smoke-'))
 // Test mode must do nothing in a packaged app.
-const env = { ...process.env, EASYTRANSFER_BACKGROUND: '1', EASYTRANSFER_TEST_SOURCE: profile, EASYTRANSFER_TEST_DEST: profile }
+const env = { ...process.env, FILEFALL_BACKGROUND: '1', FILEFALL_TEST_SOURCE: profile, FILEFALL_TEST_DEST: profile }
 const child = spawn(binary, [`--user-data-dir=${profile}`, '--remote-debugging-port=0', '--use-mock-keychain'], { env, stdio: 'ignore' })
 const closed = new Promise((done) => { child.once('exit', done) })
 const deadline = Date.now() + 40_000

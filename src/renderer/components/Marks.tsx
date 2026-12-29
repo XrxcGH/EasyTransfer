@@ -1,25 +1,19 @@
-import { APP_NAME, GROUNDWORK_LINE, GROUNDWORK_URL } from '../../shared/app-info'
-import type { Api } from '../../shared/ipc'
+import { MAKER } from '../../shared/app-info'
+import icon24 from '../brand/landing-24.svg'
+import icon48 from '../brand/landing-48.svg'
 
-/** The app's own mark: an open square, and its copy. Temporary until an icon is chosen. */
-export function AppMark() {
-  return (
-    <svg className="app-mark" viewBox="0 0 100 100" aria-hidden="true">
-      <path d="M62,28 V12 H12 V62 H28" fill="none" stroke="currentColor" strokeWidth="10" />
-      <rect className="app-mark-copy" x="42" y="42" width="46" height="46" />
-    </svg>
-  )
+/** The app's icon. Each size has its own drawing, so that its edges stay sharp. */
+export function AppMark({ large = false }: { large?: boolean }) {
+  const size = large ? 48 : 24
+  return <img className="app-mark" src={large ? icon48 : icon24} width={size} height={size} alt="" />
 }
 
-/** The Groundwork mark. Geometry from Groundwork-Brand logos/, unchanged. */
-export function Endorsement({ api }: { api: Api }) {
+/** Who made the app: an E inside a D, always with the words beside it. */
+export function MakerMark() {
   return (
-    <button className="gw-endorse" aria-label={`A Groundwork Robotics project: groundworkrobotics.org, opens in your browser`}
-      title={`${APP_NAME}, a Groundwork Robotics project`} onClick={() => void api.openLink(GROUNDWORK_URL)}>
-      <svg className="gw-mark" viewBox="0 0 100 100" aria-hidden="true">
-        <path d="M50,18 V46 M5,46 H95 M20,64 H80 M35,82 H65" fill="none" stroke="currentColor" strokeWidth="10" />
-      </svg>
-      <span className="gw-endorse-line">{GROUNDWORK_LINE}</span>
-    </button>
+    <p className="made-by">
+      <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 4H10A6 6 0 0 1 10 16H4ZM4 10H10" fill="none" stroke="currentColor" strokeWidth="2" /></svg>
+      <span>Made by {MAKER}</span>
+    </p>
   )
 }

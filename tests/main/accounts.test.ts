@@ -78,13 +78,13 @@ test('gives up after a while and explains what may have happened', async () => {
 test('explains a missing registration without opening a browser', async () => {
   const s = signingIn('ok')
   await expect(accountsFor(s.client, { ...registration, googleId: '' }).connect('drive', 'Team files', never))
-    .rejects.toThrow("This copy of EasyTransfer isn't set up for Google Drive yet.")
+    .rejects.toThrow("This copy of Filefall isn't set up for Google Drive yet.")
   expect(s.jobs).toEqual([])
 })
 
 test('gives text for the administrator when the app is blocked', async () => {
   const s = signingIn(new EngineError(500, 'oauth2: "access_denied" "admin_policy_enforced"'))
-  await expect(accountsFor(s.client).connect('drive', 'Team files', never)).rejects.toThrow(/administrator.*allow EasyTransfer/s)
+  await expect(accountsFor(s.client).connect('drive', 'Team files', never)).rejects.toThrow(/administrator.*allow Filefall/s)
 })
 
 test('a failed reconnect keeps the account', async () => {

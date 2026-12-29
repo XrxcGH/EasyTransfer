@@ -4,9 +4,9 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
 test('opens a locked-down window', async () => {
-  const app = await electron.launch({ args: ['.', `--user-data-dir=${mkdtempSync(join(tmpdir(), 'et-e2e-'))}`], env: { ...process.env as Record<string, string>, EASYTRANSFER_BACKGROUND: '1' } })
+  const app = await electron.launch({ args: ['.', `--user-data-dir=${mkdtempSync(join(tmpdir(), 'et-e2e-'))}`], env: { ...process.env as Record<string, string>, FILEFALL_BACKGROUND: '1' } })
   const page = await app.firstWindow()
-  await expect(page).toHaveTitle('EasyTransfer')
+  await expect(page).toHaveTitle('Filefall')
   expect(await page.evaluate(() => 'require' in window || 'process' in window)).toBe(false)
   expect(await app.evaluate(() => Boolean(process.getBuiltinModule('node:sqlite')))).toBe(true)
   // Tests never cover the screen or take the keyboard. A Mac can move the window when it is shown, so look after that.

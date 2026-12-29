@@ -1,7 +1,7 @@
 export type Platform = 'win32' | 'darwin'
 
 /** Names the app gives to files it hasn't finished checking. */
-export const PART_PREFIX = '.easytransfer-'
+export const PART_PREFIX = '.filefall-'
 
 const LIMIT = 240 // of 255, leaving room for a number and an added extension
 const WINDOWS_RESERVED = /^(con|prn|aux|nul|com[0-9¹²³]|lpt[0-9¹²³]|conin\$|conout\$)(?=\.|$)/i

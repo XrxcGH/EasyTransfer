@@ -1,9 +1,10 @@
 # Changelog
 
-What changed in each version of EasyTransfer.
+What changed in each version of Filefall.
 
 ## Unreleased
 
+- **Name**: test builds were called EasyTransfer. If you have one, uninstall it first, then connect your accounts again.
 - **Copying**: copy files and folders from Google Drive, Dropbox, and IONOS HiDrive to your computer, with the same folder structure.
 - **Google files**: Docs, Sheets, and Slides are saved as Office files, PDFs, or both.
 - **Copy again**: a repeat copy adds only what changed. An edited file gets a numbered copy, and nothing is overwritten.
@@ -14,4 +15,6 @@ What changed in each version of EasyTransfer.
 - **Pause and resume**: a copy carries on after a lost connection, a restart, or a full disk.
 - **Retry failed**: the report updates as soon as a retry finishes.
 - **Report**: every item is copied or listed with a reason, and you can export the list as a CSV file.
-- **Appearance**: choose the Iris or Graphite theme, in Dark or Light mode.
+- **Progress**: see how much is copied and how much is left. A file that can't be copied no longer keeps the bar from reaching the end.
+- **Appearance**: choose Dark or Light mode. Windows contrast themes work too.
+- **About**: read the license, the third-party notices, and what happens to your information, all inside the app.

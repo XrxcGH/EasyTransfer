@@ -38,9 +38,6 @@ test('copies a tree as planned and accounts for all of it', async () => {
     await page.getByRole('button', { name: 'Open My Drive' }).click()
     await page.getByRole('checkbox', { name: 'Choose Notes' }).check()
     await page.screenshot({ path: `${process.env.SHOTS}/light.png` })
-    await page.getByRole('button', { name: 'Settings' }).click()
-    await page.getByRole('radio', { name: 'Graphite' }).check()
-    await page.screenshot({ path: `${process.env.SHOTS}/graphite.png` })
   }
 
   const copy = snapshot(saved(f))
@@ -48,7 +45,7 @@ test('copies a tree as planned and accounts for all of it', async () => {
   expect(names).toEqual(expect.arrayContaining([
     'Notes', 'Notes/Café ñ 文書.txt', 'Notes/Plan.docx', 'Notes/name (2).txt', 'Notes/name.txt', 'Photos/2025/beach.jpg', 'Photos/Empty', 'top.txt']))
   expect(names.filter((n) => n.startsWith('Notes/'))).toHaveLength(5)
-  expect(names.some((n) => n.includes('easytransfer') || n.includes('Survey'))).toBe(false)
+  expect(names.some((n) => n.includes('filefall') || n.includes('Survey'))).toBe(false)
   expect(snapshot(f.source)).toEqual(before)
   expect(problems).toEqual([])
   await app.close()

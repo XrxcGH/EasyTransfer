@@ -1,6 +1,6 @@
-# Contributing to EasyTransfer
+# Contributing to Filefall
 
-Thank you for helping. EasyTransfer is in development, so expect things to move.
+Thank you for helping. Filefall is in development, so expect things to move.
 
 ## Before you start
 
@@ -31,7 +31,7 @@ npm run e2e
 - Tests never use real accounts. Never commit a sign-in, an app registration, or anyone's file names.
 - Only `src/main/engine/` and `src/main/providers/` know about rclone. What people read never mentions it, except under **Details**.
 - Write American English with the Oxford comma, and no em or en dashes. `npm test` checks this.
-- Colors, sizes, and fonts come from the Groundwork tokens in `src/renderer/brand/`. Do not edit those files here.
+- Colors, sizes, and fonts come from the named values in `src/renderer/brand/tokens.css`. Screens never use their own.
 
 ## Commit messages
 
@@ -39,4 +39,4 @@ One line, `KEYWORD: Sentence-case summary`, where KEYWORD is ADD, UPDATE, FIX, D
 
 ## Sign your work (DCO)
 
-EasyTransfer uses the [Developer Certificate of Origin](https://developercertificate.org/) instead of a contributor license agreement. Every commit in a pull request from an outside contributor must carry a sign-off line, which `git commit -s` adds for you. A check on each pull request confirms it. By signing off, you certify that you wrote the change or have the right to submit it under the Apache License 2.0.
+Filefall uses the [Developer Certificate of Origin](https://developercertificate.org/) instead of a contributor license agreement. Every commit in a pull request from an outside contributor must carry a sign-off line, which `git commit -s` adds for you. A check on each pull request confirms it. By signing off, you certify that you wrote the change or have the right to submit it under the Apache License 2.0.

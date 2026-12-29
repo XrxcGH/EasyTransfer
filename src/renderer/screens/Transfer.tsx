@@ -5,11 +5,10 @@ import type { Progress, ReportSummary } from '../../shared/types'
 import { ItemList } from '../components/ItemList'
 import { ProblemNote } from '../components/ProblemNote'
 import { CopyAgainNotice, SigningIn, type CopyAgain } from '../components/Waiting'
-import { bytes, count, duration } from '../format'
+import { amounts, bytes, count, duration, type Sizes } from '../format'
 import { useTask } from '../use-task'
 
 interface Props { api: Api; id: string; again: CopyAgain }
-type Sizes = Pick<Progress, 'bytesDone' | 'bytesKnown'>
 
 /** One transfer, from its first file to its report. */
 export function Transfer({ api, id, again }: Props) {
@@ -46,6 +45,8 @@ export function Transfer({ api, id, again }: Props) {
 function Copying({ api, row, progress, sizes, refresh }: { api: Api; row: HistoryRow; progress: Progress | null; sizes: Sizes | null; refresh(): Promise<void> }) {
   const [asking, setAsking] = useState(false)
   const [signingIn, setSigningIn] = useState(false)
+  const question = useRef<HTMLDivElement>(null)
+  useEffect(() => { if (asking) question.current?.scrollIntoView({ block: 'nearest' }) }, [asking]) // it opens below the edge of a small window
   const waiting = useRef(false)
   // Once this screen closes, nothing else could finish or cancel its sign-in.
   useEffect(() => () => { if (waiting.current) void api.accounts.cancelConnect() }, [])
@@ -57,8 +58,10 @@ function Copying({ api, row, progress, sizes, refresh }: { api: Api; row: Histor
   // Small files hardly move the size, and Google files have none, so fall back to counting.
   const share = sizes && sizes.bytesKnown > 0 ? sizes.bytesDone / sizes.bytesKnown : total > 0 ? done / total : 0
   const percent = Math.min(done === total ? 100 : 99, Math.floor(share * 100))
+  const [here, left] = amounts(sizes, done, total)
   const reason = row.pauseReason ?? 'user'
-  const left = progress && progress.bytesPerSecond > 0 ? (progress.bytesKnown - progress.bytesDone) / progress.bytesPerSecond : null
+  // Files without a size take time too, but nobody can say how much.
+  const seconds = progress && progress.bytesPerSecond > 0 && progress.bytesKnown > progress.bytesDone ? (progress.bytesKnown - progress.bytesDone) / progress.bytesPerSecond : null
   const resume = (): Promise<unknown> => api.transfers.resume(row.id)
   const signIn = async (): Promise<void> => {
     waiting.current = true
@@ -75,12 +78,12 @@ function Copying({ api, row, progress, sizes, refresh }: { api: Api; row: Histor
         <div className="card-body">
           <p className="num-big">{percent}%</p>
           <div className="bar" role="progressbar" aria-label="Copy progress" aria-valuemin={0} aria-valuemax={100} aria-valuenow={percent}>
-            <div className={paused ? 'bar-fill bar-paused' : 'bar-fill'} style={{ transform: `scaleX(${percent / 100})` }} />
+            <div className={paused ? 'bar-fill bar-paused' : 'bar-fill'} style={{ clipPath: `inset(0 ${100 - percent}% 0 0)` }} />
           </div>
+          <p className="amounts"><span>{here}</span><span>{left}</span></p>
           <p>
             {done.toLocaleString()} of {count(total, 'item')} done
-            {sizes && sizes.bytesKnown > 0 && `, ${bytes(sizes.bytesDone)} of ${bytes(sizes.bytesKnown)}`}
-            {!paused && left !== null && `. Finishes in ${duration(left)} at ${bytes(progress!.bytesPerSecond)} a second.`}
+            {!paused && seconds !== null && `. Finishes in ${duration(seconds)} at ${bytes(progress!.bytesPerSecond)} a second.`}
           </p>
           <p className="path note">Saving to {row.destRoot}</p>
         </div>
@@ -95,7 +98,7 @@ function Copying({ api, row, progress, sizes, refresh }: { api: Api; row: Histor
 
       {signingIn && <SigningIn api={api} />}
       {asking
-        ? <div className="notice notice-warn">
+        ? <div className="notice notice-warn" ref={question}>
             <p>Stop this copy? Files that are already finished stay on your computer.</p>
             <div className="buttons">
               <button className="danger" onClick={() => { act(() => api.transfers.cancel(row.id)) }}>Stop and keep finished files</button>
@@ -103,7 +106,7 @@ function Copying({ api, row, progress, sizes, refresh }: { api: Api; row: Histor
             </div>
           </div>
         : <div className="buttons">
-            {!paused && <button className="primary" disabled={busy} onClick={() => { act(() => api.transfers.pause()) }}>Pause</button>}
+            {!paused && <button disabled={busy} onClick={() => { act(() => api.transfers.pause()) }}>Pause</button>}
             {paused && reason === 'signIn' && !signingIn &&
               <button className="primary" disabled={busy} onClick={() => { act(signIn) }}>Sign in again</button>}
             {paused && reason !== 'signIn' &&

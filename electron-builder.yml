@@ -1,6 +1,6 @@
 # The product name is also in src/shared/app-info.ts.
-appId: org.groundworkrobotics.easytransfer
-productName: EasyTransfer
+appId: com.ericjdean.filefall
+productName: Filefall
 copyright: Copyright © 2026 Eric Dean
 directories: { output: dist, buildResources: build }
 files: [out/**, package.json]
@@ -19,7 +19,7 @@ electronFuses:
   onlyLoadAppFromAsar: true
 win:
   target: [{ target: nsis, arch: [x64] }]
-  icon: build/icon.png
+  icon: build/icon.ico
 nsis:
   oneClick: false
   allowToChangeInstallationDirectory: true

@@ -3,7 +3,7 @@ import { existsSync, readFileSync } from 'node:fs'
 import { expect, test } from 'vitest'
 import { words } from './helpers/spelling.json'
 
-// The writing rules shared by the Groundwork repositories: American spelling, the Oxford comma, and no dashes.
+// The writing rules: American spelling, the Oxford comma, and no dashes.
 const spelling: Record<string, string> = words
 /** Two-part phrases that only look like a list with a missing comma. */
 const NOT_LISTS = /sleeping and resuming/

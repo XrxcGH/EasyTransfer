@@ -88,7 +88,7 @@ export function openStore(file: string): Store {
     items: db.prepare('SELECT json FROM items WHERE transfer = ? ORDER BY seq LIMIT ? OFFSET ?'),
     itemsIn: db.prepare('SELECT json FROM items WHERE transfer = ? AND state = ? ORDER BY seq LIMIT ? OFFSET ?'),
     every: db.prepare('SELECT seq, json FROM items WHERE transfer = ? AND seq > ? ORDER BY seq LIMIT 200'),
-    sizes: db.prepare(`SELECT TOTAL(CASE state WHEN 'copied' THEN size END) AS done, TOTAL(CASE WHEN state <> 'skipped' THEN size END) AS known
+    sizes: db.prepare(`SELECT TOTAL(CASE state WHEN 'copied' THEN size END) AS done, TOTAL(CASE WHEN state NOT IN ('skipped', 'failed', 'unsupported') THEN size END) AS known
       FROM (SELECT state, json_extract(json, '$.entry.size') AS size FROM items WHERE transfer = ?)`),
     copied: db.prepare(`SELECT TOTAL(json_extract(json, '$.entry.size')) AS bytes, TOTAL(json_extract(json, '$.outputs[0].format') <> 'original') AS converted,
       TOTAL(json_extract(json, '$.notes') LIKE '%"Saved as%') AS renamed FROM items WHERE transfer = ? AND state = 'copied'`),
