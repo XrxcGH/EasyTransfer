@@ -4,7 +4,7 @@ What changed in each version of OverEasy.
 
 ## 1.0.0
 
-- **Name**: test builds were called EasyTransfer, then Filefall. If you have one, uninstall it first, then connect your accounts again.
+- **Name**: test builds had other names. If you have one, uninstall it first, then connect your accounts again.
 - **Copying**: copy files and folders from Google Drive, Dropbox, and IONOS HiDrive to your computer, with the same folder structure.
 - **Google files**: Docs, Sheets, and Slides are saved as Office files, PDFs, or both.
 - **Copy again**: a repeat copy adds only what changed. An edited file gets a numbered copy, and nothing is overwritten.
