@@ -17,6 +17,7 @@ A Windows and Mac app that copies files and folders out of Google Drive, Dropbox
 
 - [Install Filefall](docs/guides/install.md)
 - [Connect an account](docs/guides/sign-in.md)
+- [Privacy](docs/guides/privacy.md)
 - [Changelog](docs/changelog.md)
 
 ## Develop
