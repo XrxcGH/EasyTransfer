@@ -78,7 +78,11 @@ export function createUpdates({ engine, manual, installer = 'mac.dmg', file, ope
   async function download(asked: boolean): Promise<void> {
     set('downloading')
     try {
+      // electron-updater listens for the quit only if installing is allowed while it downloads. After that it stays
+      // refused until beforeQuit, so that a quit which skips the close handler installs nothing.
+      engine!.autoInstallOnAppQuit = true
       await engine!.downloadUpdate()
+      engine!.autoInstallOnAppQuit = false
       set('ready')
     } catch (e) {
       console.error('Could not download the update:', e)
@@ -128,7 +132,9 @@ export function createUpdates({ engine, manual, installer = 'mac.dmg', file, ope
       if (on) void check(false)
     },
     beforeQuit(held) {
-      if (engine) engine.autoInstallOnAppQuit = !held && status().state === 'ready'
+      const install = !held && status().state === 'ready'
+      if (engine) engine.autoInstallOnAppQuit = install
+      if (version) console.log(`Update ${version}: ${install ? 'installing on quit' : 'not installing on this quit'}`)
     }
   }
 }

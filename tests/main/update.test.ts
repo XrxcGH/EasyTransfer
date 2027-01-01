@@ -76,6 +76,15 @@ test('a download the person asked for that fails is not called a failed check', 
   expect(made.status()).toMatchObject({ state: 'downloadFailed', version: '1.2.0' })
 })
 
+test('a quit that skips the close handler installs nothing', async () => {
+  const { made, engine } = updates()
+  // electron-updater only listens for the quit if installing is allowed while it downloads.
+  engine.downloadUpdate.mockImplementation(async () => { expect(engine.autoInstallOnAppQuit).toBe(true) })
+  await made.check(false)
+  expect(made.status().state).toBe('ready')
+  expect(engine.autoInstallOnAppQuit).toBe(false)
+})
+
 test('does not install a release that has since been withdrawn', async () => {
   const { made, engine, installs } = updates()
   await made.check(false)

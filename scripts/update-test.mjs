@@ -76,7 +76,8 @@ async function session(program, data, work) {
     const page = await until('no window', 20_000, () => browser.contexts()[0]?.pages()[0])
     await page.getByRole('button', { name: 'Settings', exact: true }).click()
     await work(page)
-    await page.evaluate(() => { window.close() }).catch(() => {})
+    // Closes the window as its close button does. A script's window.close() can skip the app's own close handler.
+    execFileSync('taskkill', ['/PID', String(child.pid)])
     await Promise.race([closed, new Promise((_, fail) => { setTimeout(() => { fail(new Error('The app did not close')) }, 30_000).unref() })])
   } finally { child.kill() }
 }
