@@ -82,11 +82,12 @@ export function createUpdates({ engine, manual, installer = 'mac.dmg', file, ope
       // refused until beforeQuit, so that a quit which skips the close handler installs nothing.
       engine!.autoInstallOnAppQuit = true
       await engine!.downloadUpdate()
-      engine!.autoInstallOnAppQuit = false
       set('ready')
     } catch (e) {
       console.error('Could not download the update:', e)
       set(asked ? 'downloadFailed' : 'idle')
+    } finally {
+      engine!.autoInstallOnAppQuit = false
     }
   }
 

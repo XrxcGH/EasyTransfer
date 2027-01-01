@@ -76,6 +76,13 @@ test('a download the person asked for that fails is not called a failed check', 
   expect(made.status()).toMatchObject({ state: 'downloadFailed', version: '1.2.0' })
 })
 
+test('a download that fails leaves installing refused', async () => {
+  const { made, engine } = updates()
+  engine.downloadUpdate.mockRejectedValue(new Error('offline'))
+  await made.check(false)
+  expect(engine.autoInstallOnAppQuit).toBe(false)
+})
+
 test('a quit that skips the close handler installs nothing', async () => {
   const { made, engine } = updates()
   // electron-updater only listens for the quit if installing is allowed while it downloads.

@@ -52,7 +52,7 @@ if (!published) {
   writeFileSync(feed, 'provider: generic\nurl: http://127.0.0.1:8765/\nupdaterCacheDirName: overeasy-update-test\n')
 }
 
-const installed = () => execFileSync('powershell', ['-NoProfile', '-Command', `(Get-Item '${binary}').VersionInfo.ProductVersion`], { encoding: 'utf8' }).trim()
+const installed = (program = binary) => execFileSync('powershell', ['-NoProfile', '-Command', `(Get-Item '${program}').VersionInfo.ProductVersion`], { encoding: 'utf8' }).trim()
 const sleep = (ms) => new Promise((done) => setTimeout(done, ms))
 const until = async (what, ms, check) => {
   for (const deadline = Date.now() + ms; ;) {
@@ -131,18 +131,28 @@ try {
     console.log('The setting and the past copy are still there')
     if ([...ids].join() !== 'none') throw new Error(`An ID was sent: ${[...ids].join()}`)
   }
-} finally { server.close() }
-// The installer replaced the app. Make sure what it left still starts.
-execFileSync(process.execPath, ['scripts/smoke.mjs', binary], { stdio: 'inherit' })
+  // The installer replaced the app. Make sure what it left still starts.
+  execFileSync(process.execPath, ['scripts/smoke.mjs', binary], { stdio: 'inherit' })
 
-if (!published) {
-  // For all users the installer picks Program Files. The runner is an administrator, so nothing asks.
-  execFileSync(setup, ['/S', '/allusers'])
-  const everyone = join(process.env.ProgramFiles, 'OverEasy')
-  if (!existsSync(join(everyone, 'resources', 'all-users'))) throw new Error('An install for all users is not marked')
-  await session(join(everyone, 'OverEasy.exe'), join(root, 'everyone'), async (page) => {
-    await page.getByRole('checkbox', { name: 'Check for updates automatically' }).waitFor()
-  })
-  console.log('Installed for all users, the app leaves installing to the person')
-}
+  if (!published) {
+    // For all users the installer picks Program Files. The runner is an administrator, so nothing asks.
+    execFileSync(setup, ['/S', '/allusers'])
+    const everyone = join(process.env.ProgramFiles, 'OverEasy')
+    const shared = join(everyone, 'OverEasy.exe')
+    if (!existsSync(join(everyone, 'resources', 'all-users'))) throw new Error('An install for all users is not marked')
+    await session(shared, join(root, 'everyone'), async (page) => {
+      await page.getByRole('checkbox', { name: 'Check for updates automatically' }).waitFor()
+    })
+    console.log('Installed for all users, the app leaves installing to the person')
+
+    // Both kinds at once: the update of the copy for one user must replace that copy and leave the other alone.
+    execFileSync(setup, ['/S', '/currentuser', `/D=${folder}`])
+    if (!existsSync(shared) || !installed().startsWith(version)) throw new Error('Both kinds of install are not there')
+    writeFileSync(feed, 'provider: generic\nurl: http://127.0.0.1:8765/\nupdaterCacheDirName: overeasy-update-test\n')
+    await session(binary, profile, download)
+    await updated()
+    if (!existsSync(shared) || !installed(shared).startsWith(version)) throw new Error('The update touched the install for all users')
+    console.log('With both installs, only the one for this user updated')
+  }
+} finally { server.close() }
 process.exit()
