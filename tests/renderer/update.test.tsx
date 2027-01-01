@@ -16,7 +16,10 @@ test('Settings shows the update state, turns updates off, and checks now', async
   await user.click(screen.getByRole('button', { name: 'Check for updates' }))
   expect(api.updates.check).toHaveBeenCalled()
   await act(async () => { api.sendUpdate(updateStatus({ state: 'ready', version: '1.2.0' })) })
-  expect(screen.getByRole('status').textContent).toBe('Version 1.2.0 installs when you close OverEasy.')
+  expect(screen.getByRole('status').textContent).toBe('Version 1.2.0 is ready. It installs when you close OverEasy with no copy running or paused.')
+  expect(screen.getByText(/An update waits until paused copies are finished or canceled\./)).toBeTruthy()
+  await act(async () => { api.sendUpdate(updateStatus({ state: 'downloadFailed', version: '1.2.0' })) })
+  expect(screen.getByRole('status').textContent).toBe("Couldn't download version 1.2.0. Choose Check for updates to try again.")
 })
 
 test('a Mac is told about a new version and offered its download', async () => {

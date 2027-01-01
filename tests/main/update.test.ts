@@ -1,9 +1,10 @@
-import { writeFileSync } from 'node:fs'
+import { mkdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { afterEach, expect, test, vi } from 'vitest'
-import { CHECK_EVERY_MS, createUpdates, FIRST_CHECK_MS, type UpdateOptions } from '../../src/main/update'
+import { CHECK_EVERY_MS, createUpdates, FIRST_CHECK_MS, holdsUpdate, installedForAllUsers, type UpdateOptions } from '../../src/main/update'
 import type { UpdateStatus } from '../../src/shared/ipc'
 import { tempDir } from '../helpers/engine'
+import { transfer } from '../helpers/items'
 
 afterEach(() => { vi.useRealTimers(); vi.restoreAllMocks() })
 
@@ -41,6 +42,38 @@ test('downloads by itself and installs on quit', async () => {
   expect(engine.downloadUpdate).toHaveBeenCalledTimes(1)
   expect(made.status()).toMatchObject({ state: 'ready', version: '1.2.0' })
   expect(installs()).toBe(true)
+})
+
+test.each(['paused', 'running'] as const)('a %s copy holds the update, even when nothing is copying right now', (state) => {
+  expect(holdsUpdate(false, [transfer({ state })])).toBe(true)
+})
+
+test('a copy that is starting holds the update, and finished or canceled copies do not', () => {
+  expect(holdsUpdate(true, [])).toBe(true)
+  expect(holdsUpdate(false, [transfer({ state: 'finished' }), transfer({ state: 'canceled' }), transfer({ state: 'planned' })])).toBe(false)
+})
+
+test('knows an all-users install from the file the installer leaves', () => {
+  const resources = tempDir()
+  expect(installedForAllUsers(resources)).toBe(false)
+  mkdirSync(resources, { recursive: true })
+  writeFileSync(join(resources, 'all-users'), '')
+  expect(installedForAllUsers(resources)).toBe(true)
+})
+
+test('installed for all users, offers the installer and never downloads it itself', async () => {
+  const { made, engine, openExternal } = updates({ manual: true, installer: 'setup.exe' })
+  await made.check(false)
+  await made.get()
+  expect(openExternal).toHaveBeenCalledWith('https://github.com/XrxcGH/OverEasy/releases/download/v1.2.0/OverEasy-1.2.0-setup.exe')
+  expect(engine.downloadUpdate).not.toHaveBeenCalled()
+})
+
+test('a download the person asked for that fails is not called a failed check', async () => {
+  const { made, engine } = updates()
+  engine.downloadUpdate.mockRejectedValue(new Error('sha512 checksum mismatch'))
+  await made.check(true)
+  expect(made.status()).toMatchObject({ state: 'downloadFailed', version: '1.2.0' })
 })
 
 test('does not install a release that has since been withdrawn', async () => {

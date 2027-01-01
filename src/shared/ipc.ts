@@ -25,9 +25,9 @@ export interface UpdateStatus {
   /** False in a development build. */
   supported: boolean
   automatic: boolean
-  /** True where the person installs updates, as on a Mac. */
+  /** True where the person installs updates: a Mac, or Windows installed for all users. */
   manual: boolean
-  state: 'idle' | 'checking' | 'current' | 'available' | 'downloading' | 'ready' | 'failed'
+  state: 'idle' | 'checking' | 'current' | 'available' | 'downloading' | 'ready' | 'failed' | 'downloadFailed'
   /** The newer version, once one is found. */
   version: string | null
 }

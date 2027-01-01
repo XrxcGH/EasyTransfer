@@ -20,8 +20,9 @@ function updateLine({ state, version }: UpdateStatus): string {
     case 'current': return 'You have the newest version.'
     case 'available': return `Version ${version} is available.`
     case 'downloading': return `Downloading version ${version}...`
-    case 'ready': return `Version ${version} installs when you close ${APP_NAME}.`
+    case 'ready': return `Version ${version} is ready. It installs when you close ${APP_NAME} with no copy running or paused.`
     case 'failed': return "Couldn't check for updates. Check your internet connection and try again."
+    case 'downloadFailed': return `Couldn't download version ${version}. Choose Check for updates to try again.`
   }
 }
 
@@ -81,7 +82,7 @@ export function Settings({ api, visit, changes, onAccounts, update }: Props) {
             </label>
             <p className="note">{update.manual
               ? `${APP_NAME} asks GitHub for new versions and tells you. You install them yourself.`
-              : `${APP_NAME} asks GitHub for new versions, downloads them, and installs them when you close it.`}</p>
+              : `${APP_NAME} asks GitHub for new versions, downloads them, and installs them when you close it. An update waits until paused copies are finished or canceled.`}</p>
             <p role="status">{updateLine(update)}</p>
             <div className="buttons">
               {update.state === 'available' && <button onClick={() => void run(() => api.updates.get())}>

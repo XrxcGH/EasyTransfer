@@ -1,12 +1,22 @@
-// Updates from the app's GitHub releases. Windows downloads them and installs them when the app closes. A Mac only
-// says there is one and opens its download, because installing it there needs a paid Apple signature.
-import { readFileSync, writeFileSync } from 'node:fs'
+// Updates from the app's GitHub releases. Windows downloads them and installs them when the app closes. A Mac, where
+// installing needs a paid Apple signature, and a Windows copy installed for all users, where it needs an administrator,
+// only say there is one and open its download.
+import { existsSync, readFileSync, writeFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { APP_NAME, SOURCE_URL } from '../shared/app-info'
 import type { UpdateStatus } from '../shared/ipc'
+import type { Transfer } from '../shared/types'
 
 export const FIRST_CHECK_MS = 30_000
 export const CHECK_EVERY_MS = 4 * 60 * 60 * 1000
 const VERSION = /^\d+\.\d+\.\d+(-[0-9A-Za-z.]+)?$/
+
+/** Whether an update has to wait. A paused copy is still part-way, even if nothing is copying. */
+export const holdsUpdate = (busy: boolean, transfers: Transfer[]): boolean =>
+  busy || transfers.some((t) => t.state === 'running' || t.state === 'paused')
+
+/** build/installer.nsh leaves this file when it installs for all users. */
+export const installedForAllUsers = (resources: string): boolean => existsSync(join(resources, 'all-users'))
 
 /** The part of electron-updater's autoUpdater that is used. */
 export interface UpdateEngine {
@@ -17,8 +27,10 @@ export interface UpdateEngine {
 export interface UpdateOptions {
   /** Null where updates can't work, such as a development build. */
   engine: UpdateEngine | null
-  /** True on a Mac: the person installs updates. */
+  /** True where the person installs updates. */
   manual: boolean
+  /** How the file they download ends. */
+  installer?: 'mac.dmg' | 'setup.exe'
   /** Where the off switch is saved. */
   file: string
   openExternal(url: string): Promise<void>
@@ -32,8 +44,8 @@ export interface Updates {
   /** Downloads the update, or on a Mac opens its download. */
   get(): Promise<void>
   setAutomatic(on: boolean): void
-  /** Call before quitting. A copy that had to be paused keeps the update for another time. */
-  beforeQuit(copying: boolean): void
+  /** Call before quitting. An unfinished copy keeps the update for another time. */
+  beforeQuit(held: boolean): void
 }
 
 /** On unless the person turned it off. A file that can't be read may say off, so it counts as off. */
@@ -45,7 +57,7 @@ function readAutomatic(file: string): boolean {
   }
 }
 
-export function createUpdates({ engine, manual, file, openExternal, onChange }: UpdateOptions): Updates {
+export function createUpdates({ engine, manual, installer = 'mac.dmg', file, openExternal, onChange }: UpdateOptions): Updates {
   let automatic = readAutomatic(file)
   /** The person asked for this update, so it installs even with automatic updates off. */
   let wanted = false
@@ -70,7 +82,7 @@ export function createUpdates({ engine, manual, file, openExternal, onChange }: 
       set('ready')
     } catch (e) {
       console.error('Could not download the update:', e)
-      set(asked ? 'failed' : 'idle')
+      set(asked ? 'downloadFailed' : 'idle')
     }
   }
 
@@ -104,7 +116,7 @@ export function createUpdates({ engine, manual, file, openExternal, onChange }: 
     },
     async get() {
       if (!engine || !version || status().state !== 'available') return
-      if (manual) return openExternal(`${SOURCE_URL}/releases/download/v${version}/${APP_NAME}-${version}-mac.dmg`)
+      if (manual) return openExternal(`${SOURCE_URL}/releases/download/v${version}/${APP_NAME}-${version}-${installer}`)
       wanted = true
       await download(true)
     },
@@ -115,8 +127,8 @@ export function createUpdates({ engine, manual, file, openExternal, onChange }: 
       onChange(status())
       if (on) void check(false)
     },
-    beforeQuit(copying) {
-      if (engine) engine.autoInstallOnAppQuit = !copying && status().state === 'ready'
+    beforeQuit(held) {
+      if (engine) engine.autoInstallOnAppQuit = !held && status().state === 'ready'
     }
   }
 }

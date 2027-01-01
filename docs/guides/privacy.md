@@ -16,7 +16,7 @@ Google Drive and HiDrive access is read only. Dropbox's sign-in also allows edit
 
 ## Checking for updates
 
-From version 1.1.0, OverEasy asks GitHub, where its releases are, whether there is a newer version. This happens shortly after it opens, every four hours while it stays open, and when you choose **Check for updates**. On Windows it also downloads the new version from GitHub.
+From version 1.1.0, OverEasy asks GitHub, where its releases are, whether there is a newer version. This happens shortly after it opens, every four hours while it stays open, and when you choose **Check for updates**. On Windows, unless it is installed for all users, it also downloads the new version from GitHub.
 
 Like any download, this shows GitHub your internet address and the time. The request names the update tool (`electron-builder`), not you. No files, file names, account details, or ID for you or your computer are sent. [GitHub's privacy statement](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement) covers what GitHub keeps.
 

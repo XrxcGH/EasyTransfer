@@ -15,7 +15,7 @@ import { createTestProvider } from './providers/folder-for-tests'
 import { builtInRegistration } from './registration'
 import { openStore } from './store'
 import { TransferRunner } from './transfer/runner'
-import { createUpdates, type UpdateEngine } from './update'
+import { createUpdates, holdsUpdate, installedForAllUsers, type UpdateEngine } from './update'
 import { rawText } from './user-error'
 
 const PAGE = process.env.ELECTRON_RENDERER_URL && !app.isPackaged
@@ -117,8 +117,9 @@ async function start(): Promise<void> {
     if (window && !window.isDestroyed()) window.webContents.send(`${CHANNEL}:${name}`, value)
   }
   runner.on('progress', (p) => { send('progress', p) })
+  const mac = process.platform === 'darwin'
   const updates = createUpdates({
-    engine: updateEngine(), manual: process.platform === 'darwin', file: join(dataDir, 'updates.json'),
+    engine: updateEngine(), manual: mac || installedForAllUsers(process.resourcesPath), installer: mac ? 'mac.dmg' : 'setup.exe', file: join(dataDir, 'updates.json'),
     openExternal: (url) => shell.openExternal(url), onChange: (status) => { send('updates', status) }
   })
 
@@ -163,8 +164,8 @@ async function start(): Promise<void> {
         })
         if (response !== 0) return
       }
-      // Never install over a copy that was still running.
-      updates.beforeQuit(copying)
+      // Never install over a copy that is running or paused.
+      updates.beforeQuit(holdsUpdate(copying, store.transfers.list()))
       quitting = true
       await runner.close().catch(() => {})
       await host.stop().catch(() => {})
