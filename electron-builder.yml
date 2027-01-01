@@ -4,7 +4,8 @@ productName: OverEasy
 copyright: Copyright © 2026 Eric Dean
 directories: { output: dist, buildResources: build }
 files: [out/**, package.json]
-publish: null
+# Writes the app's update feed and latest*.yml. The dist script still passes --publish never.
+publish: { provider: github, owner: XrxcGH, repo: OverEasy }
 extraResources:
   - { from: 'resources/rclone/${platform}-${arch}', to: rclone, filter: ['rclone', 'rclone.exe'] }
   - { from: licenses, to: licenses }

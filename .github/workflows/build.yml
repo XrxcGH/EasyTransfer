@@ -16,8 +16,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { os: windows-latest, name: Windows, rclone: win32-x64 }
-          - { os: macos-15-intel, name: Mac, rclone: darwin-arm64 darwin-x64 }
+          - { os: windows-latest, name: Windows, platform: win, rclone: win32-x64 }
+          - { os: macos-15-intel, name: Mac, platform: mac, rclone: darwin-arm64 darwin-x64 }
     runs-on: ${{ matrix.os }}
     timeout-minutes: 30
     defaults:
@@ -46,6 +46,8 @@ jobs:
           CSC_IDENTITY_AUTO_DISCOVERY: 'false'
           # Mac apps are signed without a certificate, so pull requests can do it too. There are no secrets here.
           CSC_FOR_PULL_REQUEST: 'true'
+      - name: Check the update files
+        run: node scripts/check-release.mjs dist ${{ matrix.platform }}
       - name: Check the Mac app
         if: runner.os == 'macOS'
         run: |
@@ -58,6 +60,11 @@ jobs:
           "$app/Contents/Resources/rclone/rclone" version
       - name: Start the packaged app
         run: node scripts/smoke.mjs
+      - name: Update an installed copy to a newer build
+        if: runner.os == 'Windows'
+        run: |
+          npx electron-builder --publish never -c.extraMetadata.version=99.0.0 -c.directories.output=dist-newer
+          node scripts/update-test.mjs dist-newer
       - uses: actions/upload-artifact@v4
         with:
           name: overeasy-${{ matrix.name }}

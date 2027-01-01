@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { version } from '../../../package.json'
 import { APP_NAME, SOURCE_URL } from '../../shared/app-info'
-import type { Api, Mode } from '../../shared/ipc'
+import type { Api, Mode, UpdateStatus } from '../../shared/ipc'
 import type { Account } from '../../shared/types'
 import { LICENSE, NOTICES, PRIVACY } from '../about-text'
 import { AppMark, MakerMark } from '../components/Marks'
@@ -13,6 +13,18 @@ import { useTask } from '../use-task'
 const PAGES = { License: LICENSE, 'Third-party notices': NOTICES, Privacy: PRIVACY }
 type Page = keyof typeof PAGES
 
+function updateLine({ state, version }: UpdateStatus): string {
+  switch (state) {
+    case 'idle': return ''
+    case 'checking': return 'Checking for updates...'
+    case 'current': return 'You have the newest version.'
+    case 'available': return `Version ${version} is available.`
+    case 'downloading': return `Downloading version ${version}...`
+    case 'ready': return `Version ${version} installs when you close ${APP_NAME}.`
+    case 'failed': return "Couldn't check for updates. Check your internet connection and try again."
+  }
+}
+
 interface Props {
   api: Api
   /** A new object each time the person chooses Settings, which closes an open page. */
@@ -20,8 +32,9 @@ interface Props {
   /** Goes up when the accounts change, because a sign-in can finish while this is open. */
   changes: number
   onAccounts(): void
+  update: UpdateStatus | null
 }
-export function Settings({ api, visit, changes, onAccounts }: Props) {
+export function Settings({ api, visit, changes, onAccounts, update }: Props) {
   const [page, setPage] = useState<Page | null>(null)
   /** The button to go back to after a page closes. */
   const from = useRef<Page | null>(null)
@@ -58,6 +71,27 @@ export function Settings({ api, visit, changes, onAccounts }: Props) {
           </fieldset>
         </div>
       </section>
+      {update && <section className="card">
+        <h2 className="card-head">Updates</h2>
+        <div className="card-body">
+          {!update.supported ? <p>Updates work in the installed app only.</p> : <>
+            <label className="check">
+              <input type="checkbox" checked={update.automatic} onChange={(e) => { const on = e.target.checked; void run(() => api.updates.setAutomatic(on)) }} />
+              {' '}{update.manual ? 'Check for updates automatically' : 'Update automatically'}
+            </label>
+            <p className="note">{update.manual
+              ? `${APP_NAME} asks GitHub for new versions and tells you. You install them yourself.`
+              : `${APP_NAME} asks GitHub for new versions, downloads them, and installs them when you close it.`}</p>
+            <p role="status">{updateLine(update)}</p>
+            <div className="buttons">
+              {update.state === 'available' && <button onClick={() => void run(() => api.updates.get())}>
+                {update.manual ? `Download version ${update.version}` : 'Download update'}
+              </button>}
+              <button disabled={update.state === 'checking' || update.state === 'downloading'} onClick={() => void run(() => api.updates.check())}>Check for updates</button>
+            </div>
+          </>}
+        </div>
+      </section>}
       <section className="card">
         <h2 className="card-head">About {APP_NAME}</h2>
         <div className="card-body">
@@ -75,7 +109,7 @@ export function Settings({ api, visit, changes, onAccounts }: Props) {
             <button onClick={() => void run(() => api.openLink(SOURCE_URL))}>Source</button>
             {link('Privacy')}
           </div>
-          <p>{APP_NAME} is open source under the Apache License 2.0. It uses rclone (MIT License) to copy files, and Electron, React, yauzl, and Zod (MIT License).</p>
+          <p>{APP_NAME} is open source under the Apache License 2.0. It uses rclone (MIT License) to copy files, and Electron, React, electron-updater, yauzl, and Zod (MIT License).</p>
           <p>The Hanken Grotesk typeface is under the SIL Open Font License 1.1. The full notices are in the app's licenses folder.</p>
           <p className="note">Google Drive, Dropbox, IONOS, and HiDrive are trademarks of their owners, who don't sponsor or endorse this app.</p>
           <MakerMark />

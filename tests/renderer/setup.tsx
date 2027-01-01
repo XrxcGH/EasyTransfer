@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event'
 import type { ReactElement } from 'react'
 import { afterEach, vi } from 'vitest'
 import type { CopyAgain } from '../../src/renderer/components/Waiting'
-import type { Api, HistoryRow, PlanResult } from '../../src/shared/ipc'
+import type { Api, HistoryRow, PlanResult, UpdateStatus } from '../../src/shared/ipc'
 import type { ItemState, PlanSummary, Progress, ReportSummary } from '../../src/shared/types'
 
 afterEach(cleanup)
@@ -30,10 +30,14 @@ export const row = (over: Partial<HistoryRow> = {}): HistoryRow => ({
   counts: counts({ copied: 4 }), ...over
 })
 
+export const updateStatus = (over: Partial<UpdateStatus> = {}): UpdateStatus =>
+  ({ supported: true, automatic: true, manual: false, state: 'idle', version: null, ...over })
+
 /** An Api whose calls succeed with empty answers unless a test says otherwise. */
 export function fakeApi() {
   const never = (): (() => void) => () => {}
   const listeners = new Set<(p: Progress) => void>()
+  const updateListeners = new Set<(s: UpdateStatus) => void>()
   const api = {
     accounts: {
       services: vi.fn(async () => [{ id: 'drive', name: 'Google Drive', registered: true }, { id: 'dropbox', name: 'Dropbox', registered: false }]),
@@ -53,9 +57,16 @@ export function fakeApi() {
       exportCsv: vi.fn(async () => true), openFolder: vi.fn(async () => {}), current: vi.fn(async () => null as Progress | null), sizes: vi.fn(async () => ({ bytesDone: 0, bytesKnown: 0 })),
       onProgress: vi.fn((callback: (p: Progress) => void) => { listeners.add(callback); return () => { listeners.delete(callback) } })
     },
+    updates: {
+      status: vi.fn(async () => updateStatus()), check: vi.fn(async () => {}), get: vi.fn(async () => {}), setAutomatic: vi.fn(async () => {}),
+      onChange: vi.fn((callback: (s: UpdateStatus) => void) => { updateListeners.add(callback); return () => { updateListeners.delete(callback) } })
+    },
     openLink: vi.fn(async () => {}), setMode: vi.fn(async () => {})
   }
-  return Object.assign(api as unknown as { [K in keyof typeof api]: (typeof api)[K] } & Api, { send: (p: Progress) => { for (const listener of listeners) listener(p) } })
+  return Object.assign(api as unknown as { [K in keyof typeof api]: (typeof api)[K] } & Api, {
+    send: (p: Progress) => { for (const listener of listeners) listener(p) },
+    sendUpdate: (s: UpdateStatus) => { for (const listener of updateListeners) listener(s) }
+  })
 }
 export function show(ui: ReactElement) {
   return { user: userEvent.setup(), ...render(ui) }

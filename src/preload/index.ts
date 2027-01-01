@@ -7,7 +7,7 @@ const bridge: Bridge = {
     return ipcRenderer.invoke(CHANNEL, method, args)
   },
   listen: (name, callback) => {
-    if (name !== 'progress' && name !== 'found') throw new Error('Unknown event')
+    if (name !== 'progress' && name !== 'found' && name !== 'updates') throw new Error('Unknown event')
     const listener = (_event: unknown, value: unknown): void => { callback(value) }
     ipcRenderer.on(`${CHANNEL}:${name}`, listener)
     return () => { ipcRenderer.off(`${CHANNEL}:${name}`, listener) }

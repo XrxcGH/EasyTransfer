@@ -19,6 +19,15 @@ You need macOS 13 or later. The same file works on Apple silicon and Intel Macs.
 
 Next: [connect an account](sign-in.md).
 
+## Updates
+
+From version 1.1.0, OverEasy checks this repository's releases for a newer version shortly after it opens, and every four hours while it stays open. If you have version 1.0.0, you need to run the installer one last time.
+
+- **Windows**: the new version downloads by itself and installs when you close OverEasy. It never installs over a copy that is running: if you pause one to quit, the update waits for the next time.
+- **Mac**: OverEasy tells you, and opens the download. Install it as above, replacing the app in **Applications**. macOS asks you to allow it again.
+
+In **Settings**, you can turn automatic updates off or check now.
+
 ## Remove it
 
 On Windows, use **Settings > Apps > Installed apps**. On a Mac, move the app to the Trash. Your copied files stay. Saved sign-ins and past copies stay in the `OverEasy` folder in `%APPDATA%` on Windows or `~/Library/Application Support` on a Mac until you delete it.

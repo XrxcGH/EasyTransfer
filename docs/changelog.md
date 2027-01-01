@@ -2,6 +2,11 @@
 
 What changed in each version of OverEasy.
 
+## 1.1.0
+
+- **Updates**: on Windows, OverEasy now downloads new versions by itself and installs them when you close it. On a Mac, it tells you and opens the download. You can turn this off or check now in Settings.
+- **Coming from 1.0.0**: download and run the installer one last time. Your accounts and past copies stay.
+
 ## 1.0.0
 
 - **Name**: test builds had other names. If you have one, uninstall it first, then connect your accounts again.

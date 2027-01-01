@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { APP_NAME } from '../shared/app-info'
-import type { Api, PlanResult } from '../shared/ipc'
+import type { Api, PlanResult, UpdateStatus } from '../shared/ipc'
 import type { Progress } from '../shared/types'
 import { Accounts } from './screens/Accounts'
 import { Choose } from './screens/Choose'
@@ -53,6 +53,13 @@ export function App({ api }: { api: Api }) {
 
   useEffect(() => { applyMode(savedMode(), api) }, [api])
 
+  const [update, setUpdate] = useState<UpdateStatus | null>(null)
+  useEffect(() => {
+    const stop = api.updates.onChange(setUpdate)
+    void api.updates.status().then((s) => { setUpdate((latest) => latest ?? s) }).catch(() => {})
+    return stop
+  }, [api])
+
   if (!screen) return null
   const review = (plan: PlanResult): void => { setReady(null); setScreen({ name: 'review', plan }) }
   /** Opens the review, unless the person has moved to another screen since asking for it. */
@@ -88,6 +95,7 @@ export function App({ api }: { api: Api }) {
         <p className="nav-section-title">Setup</p>
         {tab('Accounts', screen.name === 'accounts', () => { setScreen({ name: 'accounts' }) })}
         {tab('Settings', screen.name === 'settings', () => { setScreen({ name: 'settings' }) })}
+        {update?.manual && update.state === 'available' && tab('Update available', false, () => { setScreen({ name: 'settings' }) })}
       </nav>
       <main className="page">
         <Kept shown={screen.name === 'choose'}>
@@ -97,7 +105,7 @@ export function App({ api }: { api: Api }) {
         {screen.name === 'transfer' && <Transfer key={screen.id} api={api} id={screen.id} again={again} />}
         {screen.name === 'history' && <History api={api} again={again} onOpen={open} />}
         <Kept shown={screen.name === 'accounts'}><Accounts api={api} shown={screen.name === 'accounts'} onChanged={accountsChanged} /></Kept>
-        {screen.name === 'settings' && <Settings api={api} visit={screen} changes={accountChanges} onAccounts={() => { setScreen({ name: 'accounts' }) }} />}
+        {screen.name === 'settings' && <Settings api={api} visit={screen} update={update} changes={accountChanges} onAccounts={() => { setScreen({ name: 'accounts' }) }} />}
       </main>
       </div>
       <footer className="statusbar">

@@ -21,6 +21,17 @@ export interface HistoryRow {
   state: TransferState; pauseReason: PauseReason | null; counts: Record<ItemState, number>
 }
 
+export interface UpdateStatus {
+  /** False in a development build. */
+  supported: boolean
+  automatic: boolean
+  /** True where the person installs updates, as on a Mac. */
+  manual: boolean
+  state: 'idle' | 'checking' | 'current' | 'available' | 'downloading' | 'ready' | 'failed'
+  /** The newer version, once one is found. */
+  version: string | null
+}
+
 export interface Api {
   accounts: {
     services(): Promise<ServiceInfo[]>
@@ -80,6 +91,14 @@ export interface Api {
     sizes(id: string): Promise<Pick<Progress, 'bytesDone' | 'bytesKnown'>>
     onProgress(callback: (progress: Progress) => void): () => void
   }
+  updates: {
+    status(): Promise<UpdateStatus>
+    check(): Promise<void>
+    /** Downloads the update, or on a Mac opens its download. */
+    get(): Promise<void>
+    setAutomatic(automatic: boolean): Promise<void>
+    onChange(callback: (status: UpdateStatus) => void): () => void
+  }
   openLink(url: string): Promise<void>
   /** Colors the window's own buttons to match. */
   setMode(mode: Mode): Promise<void>
@@ -91,7 +110,8 @@ export const METHODS = [
   'browse.roots', 'browse.list', 'browse.size', 'plan.chooseFolder', 'plan.freeBytes', 'plan.create', 'plan.cancel',
   'scan.start', 'scan.discard', 'scan.inside', 'scan.files', 'scan.types', 'scan.duplicates', 'scan.sameFiles', 'scan.total', 'scan.exportCsv',
   'transfers.start', 'transfers.pause', 'transfers.resume', 'transfers.cancel', 'transfers.retryFailed', 'transfers.copyAgain',
-  'transfers.history', 'transfers.report', 'transfers.items', 'transfers.exportCsv', 'transfers.openFolder', 'transfers.current', 'transfers.sizes', 'openLink', 'setMode'
+  'transfers.history', 'transfers.report', 'transfers.items', 'transfers.exportCsv', 'transfers.openFolder', 'transfers.current', 'transfers.sizes', 'openLink', 'setMode',
+  'updates.status', 'updates.check', 'updates.get', 'updates.setAutomatic'
 ] as const
 export type Method = (typeof METHODS)[number]
 export type Reply = { ok: true; value: unknown } | { ok: false; message: string; details: string }
@@ -100,5 +120,5 @@ export const PAGE_SIZE = 200
 /** What the preload script gives the window. */
 export interface Bridge {
   call(method: Method, args: unknown[]): Promise<Reply>
-  listen(name: 'progress' | 'found', callback: (value: unknown) => void): () => void
+  listen(name: 'progress' | 'found' | 'updates', callback: (value: unknown) => void): () => void
 }
