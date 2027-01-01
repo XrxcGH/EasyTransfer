@@ -1,4 +1,5 @@
 import { app, BrowserWindow, dialog, ipcMain, Menu, net, powerSaveBlocker, safeStorage, session, shell } from 'electron'
+import electronUpdater from 'electron-updater'
 import { randomUUID } from 'node:crypto'
 import { join, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
@@ -14,6 +15,7 @@ import { createTestProvider } from './providers/folder-for-tests'
 import { builtInRegistration } from './registration'
 import { openStore } from './store'
 import { TransferRunner } from './transfer/runner'
+import { createUpdates, holdsUpdate, installedForAllUsers, type UpdateEngine } from './update'
 import { rawText } from './user-error'
 
 const PAGE = process.env.ELECTRON_RENDERER_URL && !app.isPackaged
@@ -70,6 +72,17 @@ function testProviders(source: string): Providers {
   return { drive, dropbox: { ...drive, service: 'dropbox', displayName: 'Dropbox', registered: false } }
 }
 
+/** Only installed Windows and Mac apps update. The feed is in resources/app-update.yml, from electron-builder.yml. */
+function updateEngine(): UpdateEngine | null {
+  if (!app.isPackaged || (process.platform !== 'win32' && process.platform !== 'darwin')) return null
+  const { autoUpdater } = electronUpdater
+  autoUpdater.autoDownload = false
+  autoUpdater.disableWebInstaller = true
+  // Without this, every check sends a random number that stays the same for this computer.
+  autoUpdater.requestHeaders = { 'x-user-staging-id': 'none' }
+  return autoUpdater
+}
+
 async function start(): Promise<void> {
   console.log(`${APP_NAME} ${app.getVersion()}, made by ${MAKER}`)
   if (process.platform !== 'darwin') Menu.setApplicationMenu(null)
@@ -100,13 +113,18 @@ async function start(): Promise<void> {
       else if (blocker !== null) { powerSaveBlocker.stop(blocker); blocker = null }
     }
   })
-  const send = (name: 'progress' | 'found', value: unknown): void => {
+  const send = (name: 'progress' | 'found' | 'updates', value: unknown): void => {
     if (window && !window.isDestroyed()) window.webContents.send(`${CHANNEL}:${name}`, value)
   }
   runner.on('progress', (p) => { send('progress', p) })
+  const mac = process.platform === 'darwin'
+  const updates = createUpdates({
+    engine: updateEngine(), manual: mac || installedForAllUsers(process.resourcesPath), installer: mac ? 'mac.dmg' : 'setup.exe', file: join(dataDir, 'updates.json'),
+    openExternal: (url) => shell.openExternal(url), onChange: (status) => { send('updates', status) }
+  })
 
   const api = createApi({
-    store, client, accounts, providers, runner, platform, reviveEngine: () => host.revive(),
+    store, client, accounts, providers, runner, updates, platform, reviveEngine: () => host.revive(),
     chooseFolder: async () => {
       if (testing) return testing.dest
       const { filePaths } = await dialog.showOpenDialog(window!, { properties: ['openDirectory', 'createDirectory'], title: 'Choose where to save the copy' })
@@ -133,17 +151,21 @@ async function start(): Promise<void> {
 
   window = createWindow()
   runner.resumeWhenOnline()
+  updates.start()
   window.on('close', (event) => {
     if (quitting) return
     event.preventDefault()
     void (async () => {
-      if (runner.busy) {
+      const copying = runner.busy
+      if (copying) {
         const { response } = await dialog.showMessageBox(window!, {
           type: 'question', message: 'A copy is still running.', detail: 'You can pause it now and resume it next time you open the app.',
           buttons: ['Pause and quit', 'Keep copying'], defaultId: 1, cancelId: 1
         })
         if (response !== 0) return
       }
+      // Never install over a copy that is running or paused.
+      updates.beforeQuit(holdsUpdate(copying, store.transfers.list()))
       quitting = true
       await runner.close().catch(() => {})
       await host.stop().catch(() => {})

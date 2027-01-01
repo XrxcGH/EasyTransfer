@@ -1,4 +1,4 @@
-import type { Api, Bridge, Method } from '../shared/ipc'
+import type { Api, Bridge, Method, UpdateStatus } from '../shared/ipc'
 import type { Progress } from '../shared/types'
 
 /** An error with words for people. The raw text is only for "Details". */
@@ -32,6 +32,10 @@ export function createApi(bridge: Bridge): Api {
       report: call('transfers.report'), items: call('transfers.items'), exportCsv: call('transfers.exportCsv'),
       openFolder: call('transfers.openFolder'), current: call('transfers.current'), sizes: call('transfers.sizes'),
       onProgress: (callback) => bridge.listen('progress', (p) => { callback(p as Progress) })
+    },
+    updates: {
+      status: call('updates.status'), check: call('updates.check'), get: call('updates.get'), setAutomatic: call('updates.setAutomatic'),
+      onChange: (callback) => bridge.listen('updates', (s) => { callback(s as UpdateStatus) })
     },
     openLink: call('openLink'),
     setMode: call('setMode')

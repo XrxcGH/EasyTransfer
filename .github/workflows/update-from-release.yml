@@ -1,0 +1,39 @@
+# Run by hand after a release with the updater is public: builds a lower version with the real feed, installs it,
+# and checks that it updates itself to the latest release.
+name: Update from the public release
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: A version lower than the latest release
+        default: 1.0.99
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  update:
+    name: Update on Windows
+    runs-on: windows-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run rclone -- win32-x64
+      - name: Build the older version
+        env:
+          VERSION: ${{ inputs.version }}
+        run: |
+          npx electron-vite build
+          npx electron-builder --publish never -c.extraMetadata.version="$VERSION"
+      - name: Update it from GitHub
+        run: node scripts/update-test.mjs --public dist

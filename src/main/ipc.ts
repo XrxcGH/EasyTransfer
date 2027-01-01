@@ -17,6 +17,7 @@ import { buildSurvey, type Survey } from './survey'
 import { classify, friendlyMessage } from './transfer/errors'
 import type { TransferRunner } from './transfer/runner'
 import { hashLocal } from './transfer/verify'
+import type { Updates } from './update'
 import { rawText, UserError } from './user-error'
 
 export interface ApiDeps {
@@ -25,6 +26,7 @@ export interface ApiDeps {
   accounts: Accounts
   providers: Providers
   runner: TransferRunner
+  updates: Pick<Updates, 'status' | 'check' | 'get' | 'setAutomatic'>
   platform: Platform
   chooseFolder(): Promise<string | null>
   chooseSaveFile(name: string): Promise<string | null>
@@ -247,7 +249,11 @@ export function createApi(deps: ApiDeps): { dispatch(method: string, args: unkno
       if (!url || (url.href !== SOURCE_URL && (url.protocol !== 'https:' || !LINKS.has(url.hostname) || url.username))) throw new UserError("That link can't be opened.")
       await deps.openExternal(url.href)
     }),
-    setMode: on([z.enum(['dark', 'light'])], (mode) => { deps.setMode(mode) })
+    setMode: on([z.enum(['dark', 'light'])], (mode) => { deps.setMode(mode) }),
+    'updates.status': on([], () => deps.updates.status()),
+    'updates.check': on([], () => deps.updates.check(true)),
+    'updates.get': on([], () => deps.updates.get()),
+    'updates.setAutomatic': on([z.boolean()], (automatic) => { deps.updates.setAutomatic(automatic) })
   } satisfies Record<Method, Handler>
 
   return {

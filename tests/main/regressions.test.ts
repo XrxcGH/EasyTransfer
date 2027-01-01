@@ -31,7 +31,7 @@ const newStore = () => {
 }
 type Store = ReturnType<typeof newStore>
 const apiFor = (store: Store, over: Partial<ApiDeps>) => createApi({
-  store, client: () => fakeClient(() => ({})), runner: {} as never, platform: 'win32', providers: { drive: treeProvider({}), dropbox: treeProvider({}) },
+  store, client: () => fakeClient(() => ({})), runner: {} as never, updates: {} as never, platform: 'win32', providers: { drive: treeProvider({}), dropbox: treeProvider({}) },
   accounts: { connect: vi.fn(), reconnect: vi.fn(), remove: vi.fn(), markNeedsSignIn: vi.fn(), refresh: vi.fn() },
   chooseFolder: async () => null, chooseSaveFile: async () => null, openPath: async () => {}, openExternal: async () => {}, onFound: () => {}, setMode: () => {}, ...over
 })

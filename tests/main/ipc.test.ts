@@ -25,8 +25,9 @@ beforeEach(() => {
 function api(over: Partial<ApiDeps> = {}) {
   const runner = { busy: false, latest: null, start: vi.fn(), pause: vi.fn(), resume: vi.fn(), cancel: vi.fn(), retryFailed: vi.fn() }
   const openExternal = vi.fn((_url: string) => Promise.resolve())
+  const updates = { status: vi.fn(), check: vi.fn(), get: vi.fn(), setAutomatic: vi.fn() }
   const a = createApi({
-    store, client: () => fakeClient(() => ({ bytes: 42, count: 1 })), runner: runner as unknown as ApiDeps['runner'], platform: 'win32',
+    store, client: () => fakeClient(() => ({ bytes: 42, count: 1 })), runner: runner as unknown as ApiDeps['runner'], updates, platform: 'win32',
     accounts: { connect: vi.fn(), reconnect: vi.fn(), remove: vi.fn(), markNeedsSignIn: vi.fn(), refresh: vi.fn() },
     providers: { drive: treeProvider({ Top: [file] }), dropbox: { ...treeProvider({}), service: 'dropbox', registered: false } },
     chooseFolder: () => Promise.resolve(parent), chooseSaveFile: () => Promise.resolve(null), openPath: vi.fn(() => Promise.resolve()),
