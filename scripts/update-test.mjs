@@ -11,7 +11,10 @@ if (!process.env.CI) throw new Error('This installs the app, so it only runs in 
 const newer = resolve(process.argv[2])
 const { version } = JSON.parse(readFileSync('package.json', 'utf8'))
 const next = /^version: *(\S+)/m.exec(readFileSync(join(newer, 'latest.yml'), 'utf8'))[1]
+/** The computer IDs sent with requests. The privacy page says there are none. */
+const ids = new Set()
 const server = createServer((request, response) => {
+  ids.add(request.headers['x-user-staging-id'] ?? 'none')
   const file = join(newer, basename(decodeURIComponent(new URL(request.url, 'http://local').pathname)))
   console.log(`${request.method} ${request.url}`)
   if (!existsSync(file)) { response.writeHead(404).end(); return }
@@ -51,6 +54,7 @@ try {
   await page.evaluate(() => { window.close() }).catch(() => {})
   await Promise.race([closed, new Promise((_, fail) => { setTimeout(() => { fail(new Error('The app did not close')) }, 30_000).unref() })])
   await until(`version ${next} was never installed`, 180_000, () => { try { return installed().startsWith(next) } catch { return false } })
+  if ([...ids].join() !== 'none') throw new Error(`An ID was sent: ${[...ids].join()}`)
   console.log(`Version ${version} updated itself to ${next} when it closed`)
 } finally {
   child.kill()
